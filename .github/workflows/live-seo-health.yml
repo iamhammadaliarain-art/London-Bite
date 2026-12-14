@@ -31,6 +31,22 @@ jobs:
           hostname = 'londonbite.com'
           sitemap_url = base + '/sitemap.xml'
           internal = ('/api/', '/management', '/track', '/verify')
+          sitemap_date = re.compile(r'\d{4}-\d{2}-\d{2}')
+          sitemap_timestamp = re.compile(
+              r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})'
+          )
+
+          def valid_lastmod(value):
+              try:
+                  if sitemap_date.fullmatch(value):
+                      datetime.date.fromisoformat(value)
+                      return True
+                  if sitemap_timestamp.fullmatch(value):
+                      datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))
+                      return True
+              except ValueError:
+                  return False
+              return False
 
           def fetch(url):
               with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'LondonBiteHealthCheck/1.0'}), timeout=15) as response:
@@ -79,15 +95,18 @@ jobs:
           listed = [node.findtext('{*}loc') for node in nodes]
           if len(listed) != len(set(listed)) or not listed:
               raise SystemExit('Sitemap is empty or contains duplicate entries')
+          missing_lastmod = []
           for node, url in zip(nodes, listed):
               parsed = urllib.parse.urlsplit(url or '')
               if parsed.scheme != 'https' or parsed.netloc != hostname or parsed.query or parsed.fragment or any(parsed.path.startswith(p) for p in internal):
                   raise SystemExit('Invalid sitemap entry: ' + str(url))
               stamp = node.findtext('{*}lastmod')
-              try:
-                  datetime.date.fromisoformat(stamp or '')
-              except ValueError:
-                  raise SystemExit('Missing or invalid lastmod: ' + url)
+              if stamp is None:
+                  missing_lastmod.append(url)
+              elif not valid_lastmod(stamp):
+                  raise SystemExit(f'Invalid lastmod for {url}: {stamp!r}')
+          if missing_lastmod:
+              print(f'Optional lastmod omitted for {len(missing_lastmod)} sitemap URLs')
 
           def check_page(url):
               final, headers, body = fetch(url)
