@@ -1,0 +1,152 @@
+name: Live London Bite SEO health
+
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 7 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check live sitemap, metadata, JSON-LD and internal links
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures as futures
+          import datetime
+          import html.parser
+          import json
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          import xml.etree.ElementTree as ET
+
+          base = 'https://londonbite.com'
+          hostname = 'londonbite.com'
+          sitemap_url = base + '/sitemap.xml'
+          internal = ('/api/', '/management', '/track', '/verify')
+          sitemap_date = re.compile(r'\d{4}-\d{2}-\d{2}')
+          sitemap_timestamp = re.compile(
+              r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})'
+          )
+
+          def valid_lastmod(value):
+              try:
+                  if sitemap_date.fullmatch(value):
+                      datetime.date.fromisoformat(value)
+                      return True
+                  if sitemap_timestamp.fullmatch(value):
+                      datetime.datetime.fromisoformat(value.replace('Z', '+00:00'))
+                      return True
+              except ValueError:
+                  return False
+              return False
+
+          def fetch(url):
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'LondonBiteHealthCheck/1.0'}), timeout=15) as response:
+                  return response.url, response.headers, response.read()
+          
+          class Page(html.parser.HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=True)
+                  self.meta, self.canonicals, self.links, self.schema = {}, [], set(), []
+                  self.title, self.in_title, self.json_parts = '', False, None
+          
+              def handle_starttag(self, tag, attributes):
+                  attrs = dict(attributes)
+                  if tag == 'meta':
+                      key = (attrs.get('name') or attrs.get('property') or '').lower()
+                      self.meta[key] = attrs.get('content', '')
+                  elif tag == 'link' and attrs.get('rel') == 'canonical':
+                      self.canonicals.append(attrs.get('href'))
+                  elif tag == 'a' and attrs.get('href'):
+                      self.links.add(attrs['href'])
+                  elif tag == 'title':
+                      self.in_title = True
+                  elif tag == 'script' and attrs.get('type') == 'application/ld+json':
+                      self.json_parts = []
+          
+              def handle_endtag(self, tag):
+                  if tag == 'title':
+                      self.in_title = False
+                  if tag == 'script' and self.json_parts is not None:
+                      self.schema.append(''.join(self.json_parts))
+                      self.json_parts = None
+          
+              def handle_data(self, data):
+                  if self.in_title:
+                      self.title += data
+                  if self.json_parts is not None:
+                      self.json_parts.append(data)
+
+          _, _, robots = fetch(base + '/robots.txt')
+          if 'Sitemap: ' + sitemap_url not in robots.decode():
+              raise SystemExit('robots.txt has no canonical sitemap reference')
+          canonical_sitemap, _, xml = fetch(sitemap_url)
+          if canonical_sitemap != sitemap_url:
+              raise SystemExit('The sitemap itself redirected')
+          nodes = ET.fromstring(xml).findall('.//{*}url')
+          listed = [node.findtext('{*}loc') for node in nodes]
+          if len(listed) != len(set(listed)) or not listed:
+              raise SystemExit('Sitemap is empty or contains duplicate entries')
+          missing_lastmod = []
+          for node, url in zip(nodes, listed):
+              parsed = urllib.parse.urlsplit(url or '')
+              if parsed.scheme != 'https' or parsed.netloc != hostname or parsed.query or parsed.fragment or any(parsed.path.startswith(p) for p in internal):
+                  raise SystemExit('Invalid sitemap entry: ' + str(url))
+              stamp = node.findtext('{*}lastmod')
+              if stamp is None:
+                  missing_lastmod.append(url)
+              elif not valid_lastmod(stamp):
+                  raise SystemExit(f'Invalid lastmod for {url}: {stamp!r}')
+          if missing_lastmod:
+              print(f'Optional lastmod omitted for {len(missing_lastmod)} sitemap URLs')
+
+          def check_page(url):
+              final, headers, body = fetch(url)
+              if final != url:
+                  raise ValueError('redirected sitemap URL to ' + final)
+              page = Page()
+              page.feed(body.decode('utf-8'))
+              if page.canonicals != [url]:
+                  raise ValueError('missing or nonmatching canonical')
+              if not page.title.strip() or not page.meta.get('description') or not all(page.meta.get(key) for key in ('og:title','og:description','og:image')):
+                  raise ValueError('missing title, description or Open Graph metadata')
+              if 'noindex' in (headers.get('X-Robots-Tag', '') + page.meta.get('robots', '')).lower():
+                  raise ValueError('public sitemap page is marked noindex')
+              for value in page.schema:
+                  json.loads(value)
+              return page
+
+          errors, titles, links = [],{},set()
+          with futures.ThreadPoolExecutor(max_workers=8) as pool:
+              jobs = {pool.submit(check_page, url): url for url in listed}
+              for job in futures.as_completed(jobs):
+                  url=jobs[job]
+                  try:
+                      page=job.result()
+                      if page.title in titles:
+                          errors.append(f'{url}: duplicates title of {titles[page.title]}')
+                      titles[page.title]=url
+                      for href in page.links:
+                          p=urllib.parse.urlsplit(urllib.parse.urljoin(url, href))
+                          if p.scheme in ('http','https') and p.netloc in (hostname,'www.'+hostname) and not any(p.path.startswith(x) for x in internal):
+                              links.add(urllib.parse.urlunsplit((p.scheme,p.netloc,p.path,'','')))
+                  except Exception as error:
+                      errors.append(f'{url}: {error}')
+              tests={pool.submit(fetch, url):url for url in links.difference(listed)}
+              for job in futures.as_completed(tests):
+                  try:
+                      job.result()
+                  except (urllib.error.URLError, TimeoutError) as error:
+                      errors.append(f'{tests[job]}: {error}')
+          print(f'Checked {len(listed)} sitemap pages and {len(links)} public internal links')
+          if errors:
+              raise SystemExit('\n'.join(errors))
+          PY
