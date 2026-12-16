@@ -101,7 +101,6 @@ export const customerProducts: CustomerProduct[] = [
   item("zingeratha", "Zingeratha", "Wraps", "Crispy zinger chicken, lettuce and creamy sauce wrapped in a flaky paratha.", 349, "zingeratha", "Classic"),
   item("spicy-zingeratha", "Spicy Zingeratha", "Wraps", "Crispy zinger chicken, lettuce and spicy chilli sauce in a flaky paratha.", 399, "spicy-zingeratha", "Spicy"),
   item("loaded-wrap", "Loaded Wrap", "Wraps", "A loaded tortilla wrap with seasoned chicken, fries, lettuce, onion and creamy sauce.", 590, "loaded-wrap", "Loaded", true),
-  item("bbq-wrap", "BBQ Wrap", "Wraps", "Smoky barbecue chicken, lettuce, onion and creamy sauce in a toasted tortilla.", 649, "bbq-wrap", "BBQ"),
   item("peri-peri-grill-wrap", "Peri Peri Grill Wrap", "Wraps", "Grilled peri peri chicken, crunchy vegetables and chilli-garlic sauce in a toasted tortilla.", 749, "peri-peri-grill-wrap", "Grilled"),
   item("junior-bite", "The Junior Bite", "Kids Meal", "Chicken patty burger with four chicken nuggets, small fries and a small juice.", 649, "junior-bite", "Kids"),
 

@@ -5,7 +5,7 @@ import { PwaRuntime } from "@/components/pwa-runtime";
 
 export const metadata: Metadata = {
   title: "London Bite | Order Direct",
-  description: "Discover London Bite favourites, order for delivery or pickup, and follow your order journey directly from LondonBite.com.",
+  description: "Order London Bite favourites direct for late-night delivery in SA Gardens, Kala Shah Kaku and Muridke. Open daily from 3:00 PM to 3:00 AM.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/brand/london-bite-logo.png", apple: "/brand/london-bite-logo.png" },
   applicationName: "London Bite",
