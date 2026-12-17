@@ -14,6 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v4
       - name: Check live sitemap, metadata, JSON-LD and internal links
         run: |
           python3 - <<'PY'
@@ -150,3 +151,7 @@ jobs:
           if errors:
               raise SystemExit('\n'.join(errors))
           PY
+
+      - name: Verify single-hop redirects and tracking URL canonicals
+        if: always()
+        run: python3 scripts/verify-public-seo.py
