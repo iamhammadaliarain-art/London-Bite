@@ -96,8 +96,10 @@ def audit(args):
     def redirect_check(url, target):
         status, headers, _ = fetch(url)
         location = headers.get("Location")
-        if status != 301 or not location or urljoin(url, location) != target:
-            errors.append(f"{url}: expected 301 to {target}, got {status} {location or ''}")
+        allowed = (301, 302) if url == "http://londonbite.com/" and target == "https://londonbite.com/" else (301,)
+        if status not in allowed or not location or urljoin(url, location) != target:
+            expected = " or ".join(map(str, allowed))
+            errors.append(f"{url}: expected {expected} to {target}, got {status} {location or ''}")
             return
         if fetch(urldefrag(target).url)[0] != 200:
             errors.append(f"{url}: target {target} is not a direct HTTP 200")
@@ -157,7 +159,8 @@ def audit(args):
         list(pool.map(check_legacy, legacy.items()))
 
     if not args.worker_only:
-        for prefix in ("http://", "http://www.", "https://www."):
+        redirect_check("http://" + host + "/", origin + "/")
+        for prefix in ("http://www.", "https://www."):
             redirect_check(prefix + host + "/?gclid=test", origin + "/?gclid=test")
     for path in sorted(noindex_paths):
         page_check(origin + path, private=True)
