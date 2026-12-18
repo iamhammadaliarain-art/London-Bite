@@ -1,52 +1,33 @@
 'use client';
 
-import {useEffect, type ReactNode} from 'react';
-import gsap from 'gsap';
-import {ScrollTrigger} from 'gsap/ScrollTrigger';
+import {useEffect,type ReactNode} from 'react';
 
-// One scroll/motion controller for the storefront. Normal touch scrolling is native.
-export default function LuxuryMotion({children}:{children:ReactNode}) {
-  useEffect(() => {
-    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-    let dispose=()=>{};
-    let generation=0;
-    const setup=async()=>{
-      dispose(); const id=++generation;
-      if(reduced.matches)return;
-      gsap.registerPlugin(ScrollTrigger);
-      gsap.ticker.lagSmoothing(0);
-      const context=gsap.context(()=>{
-        document.querySelectorAll<HTMLElement>('[data-luxury-parallax]').forEach(node=>{
-          gsap.to(node,{y: -18,ease:'none',scrollTrigger:{trigger:node.parentElement!,start:'top bottom',end:'bottom top',scrub:true}});
-        });
-      });
-      // Desktop wheel smoothing only; native touch remains unchanged.
-      let lenis: import('lenis').default|null=null;
-      const desktop=window.matchMedia('(hover:hover) and (pointer:fine)');
-      const ticker=(time:number)=>lenis?.raf(time*1000);
-      const update=()=>ScrollTrigger.update();
-      let frame=0;
-      const refresh=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>ScrollTrigger.refresh());};
-      const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(refresh);
-      const surface=document.querySelector('.bite-store');
-      if(surface)resize?.observe(surface);
-      window.addEventListener('load',refresh);
-      dispose=()=>{resize?.disconnect();window.removeEventListener('load',refresh);cancelAnimationFrame(frame);gsap.ticker.remove(ticker);lenis?.off('scroll',update);lenis?.destroy();context.revert();};
-      if(desktop.matches){
-        try{
-          const {default:Lenis}=await import('lenis');
-          if(id!==generation)return;
-          lenis=new Lenis({syncTouch:false,smoothWheel:true,autoRaf:false,prevent:node=>!!node.closest('dialog, [data-native-scroll]')});
-          lenis.on('scroll',update);
-          gsap.ticker.add(ticker);
-        }catch{gsap.ticker.remove(ticker);lenis?.destroy();lenis=null;/* Native scrolling is the safe fallback. */}
-      }
-      if(id===generation)refresh();
-    };
-    void setup();
-    const changed=()=>void setup();
-    reduced.addEventListener('change',changed);
-    return()=>{generation++;reduced.removeEventListener('change',changed);dispose();};
-  },[]);
-  return <>{children}</>;
+// One passive, frame-coalesced native scroll controller. No touch interception.
+export default function LuxuryMotion({children}:{children:ReactNode}){
+ useEffect(()=>{
+  const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let frame=0;
+  const nodes=Array.from(document.querySelectorAll<HTMLElement>('[data-luxury-parallax]'));
+  const paint=()=>{
+   frame=0;
+   for(const node of nodes){
+    if(preference.matches){node.style.removeProperty('transform');continue;}
+    const rect=node.parentElement?.getBoundingClientRect();
+    if(!rect||rect.bottom<0||rect.top>window.innerHeight)continue;
+    const travel=Math.min(14,Math.max(-14,-rect.top*.035));
+    node.style.transform='translate3d(0,'+travel+'px,0) scale(1.045)';
+   }
+  };
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint);};
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('resize',schedule,{passive:true});
+  preference.addEventListener('change',schedule);
+  const header=document.querySelector<HTMLElement>('.luxury-header');
+  const measure=()=>{if(header)document.documentElement.style.setProperty('--luxury-header-height',header.offsetHeight+'px');};
+  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(measure);
+  if(header)observer?.observe(header);
+  measure();schedule();
+  return()=>{observer?.disconnect();document.documentElement.style.removeProperty('--luxury-header-height');window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);preference.removeEventListener('change',schedule);cancelAnimationFrame(frame);nodes.forEach(node=>node.style.removeProperty('transform'));};
+ },[]);
+ return <>{children}</>;
 }

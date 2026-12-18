@@ -12,7 +12,7 @@ export default function LuxuryClub({member,onJoin}:{member:boolean;onJoin:()=>vo
   const reduce=useRef(false);
   useEffect(()=>{
     const mq=window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update=()=>{reduce.current=mq.matches; if(mq.matches){cancelAnimationFrame(raf.current);current.current={x:0,y:0};tilt.current?.style.removeProperty('transform');}};
+    const update=()=>{reduce.current=mq.matches; if(mq.matches){cancelAnimationFrame(raf.current);raf.current=0;target.current={x:0,y:0};current.current={x:0,y:0};tilt.current?.style.removeProperty('transform');}};
     update();mq.addEventListener('change',update);
     return()=>{mq.removeEventListener('change',update);cancelAnimationFrame(raf.current);};
   },[]);
@@ -28,7 +28,7 @@ export default function LuxuryClub({member,onJoin}:{member:boolean;onJoin:()=>vo
     const bounds=e.currentTarget.getBoundingClientRect();
     const x=Math.max(0,Math.min(1,(e.clientX-bounds.left)/bounds.width));
     const y=Math.max(0,Math.min(1,(e.clientY-bounds.top)/bounds.height));
-    target.current={x:(.5-y)*16,y:(x-.5)*20};
+    target.current={x:(.5-y)*10,y:(x-.5)*12};
     tilt.current?.style.setProperty('--glare-x',`${x*100}%`);
     tilt.current?.style.setProperty('--glare-y',`${y*100}%`);
     if(!raf.current)raf.current=requestAnimationFrame(tick);
@@ -40,14 +40,14 @@ export default function LuxuryClub({member,onJoin}:{member:boolean;onJoin:()=>vo
         <div className={'luxury-card-flip'+(flipped?' is-flipped':'')}>
           <div className="luxury-card-face luxury-card-front" aria-hidden={flipped} onClick={()=>setFlipped(true)}>
             <span className="luxury-metal-grain" aria-hidden="true"/><span className="luxury-card-glare" aria-hidden="true"/>
-            <div className="luxury-card-top"><img src="/assets/london-bite-logo.webp" alt="London Bite" width={76} height={64}/><span className="luxury-card-chip" aria-hidden="true"/></div>
-            <div className="luxury-card-title"><span>LONDON BITE</span><strong>BITE CLUB</strong><small>Direct member · Rewards</small></div>
-            <div className="luxury-card-perks"><strong>10% OFF · RS 1,000+</strong><span>Direct eligible food orders</span></div>
+            <div className="luxury-card-top"><span className="luxury-card-wordmark">LONDON BITE</span><span className="luxury-card-chip" aria-hidden="true"/></div>
+            <div className="luxury-card-title"><strong>BITE CLUB</strong></div>
+            <div className="luxury-card-perks"><strong>10% OFF · RS 1,000+</strong><span>FREE MURIDKE DELIVERY*</span></div>
           </div>
           <div className="luxury-card-face luxury-card-back" aria-hidden={!flipped} inert={!flipped}>
             <span className="luxury-metal-grain" aria-hidden="true"/>
             <div className="luxury-card-stripe" aria-hidden="true"/>
-            <div className="luxury-card-title"><strong>Member benefits</strong><small>Earn Bite Club points · 10% off eligible orders of Rs 1,000+</small><small>Free Muridke delivery on qualifying orders.</small></div>
+            <div className="luxury-card-title"><strong>Member benefits</strong><small>Earn Bite Club points · 10% off eligible orders of Rs 1,000+</small><small>*Free Muridke delivery on qualifying orders.</small></div>
             <button className="luxury-card-join" type="button" onClick={onJoin}>{member?'My Bite Club':'Join free'} <ArrowRight size={16}/></button>
           </div>
         </div>

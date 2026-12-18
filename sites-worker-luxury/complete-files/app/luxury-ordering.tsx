@@ -20,7 +20,18 @@ export function RewardProgress({estimate,active,customDeal,onJoin}:{estimate:any
 }
 
 export function LocationOptions({zones,zone,onSelect}:{zones:{name:string}[];zone:string;onSelect:(name:string)=>void}){
- return <div className="luxury-location-options">{zones.map(area=><button type="button" className={zone===area.name?'is-selected':''} key={area.name} onClick={()=>onSelect(area.name)}><MapPin size={17}/><span>{area.name}</span>{zone===area.name&&<Check size={17}/>}</button>)}</div>;
+ const sections=[
+  {title:'SA Gardens · Phase 2',match:(name:string)=>/phase\s*2/i.test(name)},
+  {title:'SA Gardens · Phase 1',match:(name:string)=>/phase\s*1/i.test(name)},
+  {title:'Universities',match:(name:string)=>/\b(?:UET|GCU|hostels?)\b/i.test(name)},
+  {title:'Muridke & nearby areas',match:(_:string)=>true},
+ ];
+ const remaining=[...zones];
+ return <div className="luxury-location-options">{sections.map(section=>{
+  const group=remaining.filter(area=>section.match(area.name));
+  group.forEach(area=>remaining.splice(remaining.indexOf(area),1));
+  return group.length?<section className="luxury-location-group" key={section.title}><h3>{section.title}</h3>{group.map(area=><button type="button" className={zone===area.name?'is-selected':''} key={area.name} onClick={()=>onSelect(area.name)} aria-pressed={zone===area.name}><MapPin size={17}/><span>{area.name}</span>{zone===area.name&&<Check size={17}/>}</button>)}</section>:null;
+ })}</div>;
 }
 
 export function SlidingCategoryIndicator({activeKey}:{activeKey:string}){
@@ -36,8 +47,8 @@ export function SlidingCategoryIndicator({activeKey}:{activeKey:string}){
    indicator.style.transform=`translateX(${active.offsetLeft}px) scaleX(${active.offsetWidth})`;
    if(active.offsetLeft<bar.scrollLeft||active.offsetLeft+active.offsetWidth>bar.scrollLeft+bar.clientWidth)bar.scrollTo({left:active.offsetLeft-12,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   });};
-  const observer=new ResizeObserver(position);observer.observe(bar);position();
-  return()=>{observer.disconnect();cancelAnimationFrame(frame);};
+  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(position);observer?.observe(bar);position();
+  return()=>{observer?.disconnect();cancelAnimationFrame(frame);};
  },[activeKey]);
  return <span ref={ref} className="luxury-category-indicator" aria-hidden="true"/>;
 }

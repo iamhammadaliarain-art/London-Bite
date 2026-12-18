@@ -1,6 +1,5 @@
 'use client';
 import {decemberRewardsPath} from '@/lib/december-rewards';
-import FestiveBanner from "./FestiveBanner";
 import {localPages} from '@/lib/local-pages';
 import './drinks.css';
 import './custom-deal.css';
@@ -110,7 +109,7 @@ export default function Storefront({menuOnly=false,initialCategory='All',categor
  useEffect(()=>{if(ready){saveLocal('lb-cart',JSON.stringify(cart));saveLocal('lb-zone',zone);saveLocal('lb-favorites',JSON.stringify(favorites));}},[cart,ready,zone,favorites]);
  useEffect(()=>{if(!flash)return;const t=setTimeout(()=>setFlash(''),3500);return()=>clearTimeout(t);},[flash]);
  const active=isActive(member),selectedZone=settings.zones.find((z:any)=>z.name===zone),count=cart.reduce((s,c)=>s+c.quantity,0);let estimate:any=null,foodEstimate:any=null,cartError='';try{foodEstimate=calculate(cart,catalog,active,null,'pickup',settings,null,customDeal);estimate=calculate(cart,catalog,active,selectedZone,mode,settings,null,customDeal);}catch(e:any){if(cart.length)cartError=e.message;}
- const filtered=catalog.filter(p=>(category==='All'||p.category===category)&&(!onlyFavorites||favorites.includes(p.id))&&`${p.name} ${p.subtitle} ${p.category} ${(p.choices||[]).flatMap(c=>c.options).join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()));
+ const filtered=catalog.filter(p=>! /\b(?:bbq|barbecue|barbeque)\b/i.test(p.name+' '+p.subtitle)&&(category==='All'||p.category===category)&&(!onlyFavorites||favorites.includes(p.id))&&`${p.name} ${p.subtitle} ${p.category} ${(p.choices||[]).flatMap(c=>c.options).join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()));
  const freeDeliveryGoal=mode==='delivery'&&selectedZone?.freeAt>0?Math.round(selectedZone.freeAt*100):0;
  const freeDeliveryRemaining=freeDeliveryGoal&&foodEstimate?Math.max(0,freeDeliveryGoal-foodEstimate.food):0;
  const recentDelivery=lastOrder?.data?.mode==='delivery'&&lastOrder.data.addressDetails&&settings.zones.some((area:any)=>area.name===lastOrder.data.zone)?lastOrder.data:null;
@@ -321,11 +320,10 @@ async function downloadCard(){if(!member)return;act(async()=>{
     <button className={'fav '+(saved?'saved':'')} aria-label={'Save '+product.name} aria-pressed={saved} onClick={()=>setFavorites(current=>saved?current.filter(id=>id!==product.id):[...current,product.id])}><Heart size={18} fill={saved?'currentColor':'none'}/></button>
    </div>
    <div className="food-info">
-    <small>{product.category}</small>
     <h3>{canOrder&&!options?<button className="item-details" aria-label={'Customize '+product.name} onClick={()=>openProduct(product)}>{product.name}</button>:product.name}</h3>
     <p>{product.subtitle}</p>
     <div className="food-bottom">
-     {Number.isFinite(fromPrice)&&(product.regularPrice?<div className="friday-price"><del>Was {money(product.regularPrice*100)}</del><strong>Now {money(fromPrice*100)}</strong><small>Save {money((product.regularPrice-fromPrice)*100)}</small></div>:<strong>{variants.length>1&&<small>FROM </small>}{money(fromPrice*100)}</strong>)}
+     {Number.isFinite(fromPrice)&&(product.regularPrice?<div className="friday-price"><del>Was {money(product.regularPrice*100)}</del><strong>Now {money(fromPrice*100)}</strong></div>:<strong>{variants.length>1&&<small>FROM </small>}{money(fromPrice*100)}</strong>)}
      {canOrder&&!options
        ? <MenuQuantity id={product.id+'-quantity'} name={product.name} quantity={cart[simpleIndex]?.quantity||0}
           onRemove={()=>changeQty(simpleIndex,-1)}
@@ -347,9 +345,8 @@ async function downloadCard(){if(!member)return;act(async()=>{
  useEffect(()=>{let last=false;const update=()=>{const next=window.scrollY>30;if(next!==last){last=next;setCondensed(next);}};update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update);},[]);
  return <FeedbackContext.Provider value={flash}><LuxuryMotion><CartMotion>
  <a className="skip-menu" href="#menu">Skip to menu</a>
- <StorefrontReviewsLink/>
  <header className={'site-header bite-header luxury-header'+(condensed?' is-condensed':'')} onKeyDown={e=>{if(e.key==='Escape'&&mobileNav){setMobileNav(false);e.currentTarget.querySelector<HTMLButtonElement>('.mobile-toggle')?.focus();}}}>
-  <a className="brand bite-dimensional-logo" href="/" aria-label="London Bite home"><img src="/assets/london-bite-logo.webp" alt="London Bite" width={1047} height={873}/></a>
+  <a className="brand editorial-brand" href="/" aria-label="London Bite home"><img src="/assets/london-bite-logo.webp" alt="" width={1047} height={873}/><span>LONDON BITE</span></a>
   <nav id="store-navigation" aria-label="Main navigation" className={mobileNav?'show':''}>
    <a href="/menu">Menu</a>
    <a href="/menu#deals" onClick={menuOnly?()=>browseCategory('Deals'):undefined}>Deals</a>
@@ -371,36 +368,18 @@ async function downloadCard(){if(!member)return;act(async()=>{
  </header>
  {error&&<div className="error-banner" role="alert"><span>{error} Your bag stays available.</span><button disabled={refreshing} onClick={()=>void refresh()}>{refreshing?'Reconnecting…':'Reconnect'}</button><a href={phoneLink(settings.phone)}>Call the store</a></div>}
  <main className={menuOnly?'bite-store menu-only':'bite-store bite-home'}>
- <FestiveBanner prominent={!menuOnly}/>
- {!menuOnly&&<StorefrontHero products={catalog} onOrder={openProduct} orderingReady={loaded}/>}
- <section className="front-club" id="club" aria-labelledby="front-club-title">
-  <LuxuryClub member={Boolean(member)} onJoin={openClub}/>
-  <div className="front-club-copy">
-   <h2 id="front-club-title">Bite Club</h2>
-   <p>{member?'View your membership card and rewards.':<>Join our free rewards club. Get <strong>{CLUB_SAVING}</strong> when you order direct on londonbite.com. Earn Bite Club points, too.</>}</p>
-  </div>
-  <div className="front-club-actions">
-   <a className="button outline" href={decemberRewardsPath}>December Rewards</a>
-   <button type="button" className="button" onClick={openClub}>{member?'My Bite Club':'Join free'} <ArrowUpRight size={17} aria-hidden="true"/></button>
-  </div>
- </section>
- <p className="luxury-hours">Late-night delivery across SA Gardens, Kala Shah Kaku &amp; Muridke.</p>
- <section className="order-strip" aria-label="Delivery, pickup and kitchen status"><div className="fulfilment"><button className={mode==='delivery'?'active':''} aria-pressed={mode==='delivery'} onClick={()=>{setMode('delivery');setQuote(null);}}><Truck size={18}/>Delivery</button><button className={mode==='pickup'?'active':''} aria-pressed={mode==='pickup'} onClick={()=>{setMode('pickup');setQuote(null);}}><Store size={18}/>Pickup</button></div><div className="delivery-time">
-  <div className="ordering-status">
-   {acceptingOrders&&mode==='delivery'&&!ordering?.busy&&<div className="service-estimate"><Clock size={17} aria-hidden="true"/><span><strong>{isExtendedDeliveryArea(zone)?extendedDeliveryEta:ordering?.eta}</strong><small>Estimated delivery</small></span></div>}
-   <div className="kitchen-target"><b>7–8 orders</b><small>Kitchen batch target</small></div>
-  </div>
- {lastOrder&&<button className="order-history-shortcut" onClick={()=>loadTrack(lastOrder.id,lastOrder.token)}><Ticket size={16}/>Track order {lastOrder.id}<ArrowUpRight size={15}/></button>}
- </div></section>
+ {!menuOnly&&<StorefrontHero/>}
+ {!menuOnly&&<StorefrontReviewsLink/>}
+ {lastOrder&&<div className="editorial-order-update"><button className="text-link" onClick={()=>loadTrack(lastOrder.id,lastOrder.token)}>Track order {lastOrder.id}<ArrowUpRight size={15}/></button></div>}
  {!settings.orderingEnabled&&loaded&&<div className="launch-note"><ShieldCheck size={17}/>Full menu preview. Checkout opens after the store confirms delivery and membership settings.</div>}
  {!menuOnly&&<>
   <section className="featured section" id="home-favourites">
-   <div className="section-heading"><h2>London Bite favourites</h2><a className="text-link" href="/menu#deals">View deals</a></div>
+   <div className="section-heading"><h2>From our kitchen</h2><a className="text-link" href="/menu#deals">View deals</a></div>
    <div className="featured-grid">{featured.map(productCard)}</div>
   </section>
   <section className="bite-categories section" id="menu" aria-labelledby="bite-category-title">
    <div className="section-heading">
-    <h2 id="bite-category-title">Explore the menu</h2>
+    <h2 id="bite-category-title">The menu</h2>
     <a className="text-link" href="/menu">Full menu <ArrowRight size={15} aria-hidden="true"/></a>
    </div>
    <p>Smash Beef Burgers, Crispy Zingers, Zingeratha Wraps, Hot Cheesy Pizzas, Spicy Broast, Peri-Peri Wings and Loaded Fries.</p>
@@ -424,6 +403,17 @@ async function downloadCard(){if(!member)return;act(async()=>{
  }
  return <button key={c} className={current?'active':''} aria-pressed={current} onClick={()=>{setCategory(c);setOnlyFavorites(false);}}>{c}</button>;
 })}<button className={onlyFavorites?'active':''} aria-pressed={onlyFavorites} onClick={()=>setOnlyFavorites(!onlyFavorites)}><Heart size={14}/>Saved</button></aside><div className="bite-menu-results"><div className="menu-caption"><span role="status">{filtered.length} {filtered.length===1?'bite':'bites'}{query.trim()?` matching “${query.trim()}”`:' to choose from'}{onlyFavorites?' · Saved':category!=='All'?` · ${category}`:''}</span><span>All prices in PKR · Images are illustrative</span></div>{category==="Drinks"&&<div className="drinks-intro"><div><span className="eyebrow">THE REFRESHMENT COLLECTION</span><h3>A cooler kind<br/>of <em>London.</em></h3></div><p>Cold fizz, mango refreshment and bottled water.<br/>Choose your drink and size before adding to your bag.<br/>Pack images are illustrative; listed prices are per single selected drink.</p></div>}{!filtered.length?<div className="menu-empty"><Search size={28}/><h3>{onlyFavorites?'No saved bites here yet.':'No bites found.'}</h3><p>{onlyFavorites?'Tap the heart on any menu item to save it.':'Try another name or explore the full menu.'}</p><button className="button outline" onClick={()=>{setQuery('');setCategory('All');setOnlyFavorites(false);}}>Show all bites <ArrowRight size={17}/></button></div>:<div className="menu-grid">{filtered.map(productCard)}</div>}<div className="menu-source">Prefer the full collection? <a href="/menu.pdf" target="_blank" rel="noreferrer">View our menu PDF <ExternalLink size={13}/></a><a href="/deals" target="_blank" rel="noreferrer">View deals brochure <ExternalLink size={13}/></a></div></div></div></section>}
+ <section className="front-club" id="club" aria-labelledby="front-club-title">
+  <LuxuryClub member={Boolean(member)} onJoin={openClub}/>
+  <div className="front-club-copy">
+   <h2 id="front-club-title">Bite Club</h2>
+   <p>{member?'View your membership card and rewards.':<>Join our free rewards club. Get <strong>{CLUB_SAVING}</strong> when you order direct on londonbite.com. Earn Bite Club points, too.</>}</p>
+  </div>
+  <div className="front-club-actions">
+   <a className="text-link" href={decemberRewardsPath}>December Rewards</a>
+   <button type="button" className="button" onClick={openClub}>{member?'My Bite Club':'Join free'} <ArrowUpRight size={17} aria-hidden="true"/></button>
+  </div>
+ </section>
  {children}
  </main>
  <footer className="bite-footer" aria-label="London Bite contact information">
@@ -469,7 +459,7 @@ async function downloadCard(){if(!member)return;act(async()=>{
   <p>Get 10% off your next eligible food order of Rs 1,000 or more.</p>
   {joinAfterOrder&&<><label className="field">Create a password<input type="password" autoComplete="new-password" minLength={10} maxLength={128} required value={joinPassword} onChange={e=>setJoinPassword(e.target.value)}/></label><small>By joining, you accept the <a href="/terms#bite-club" target="_blank" rel="noreferrer">Bite Club terms</a> and privacy notice. Your account is created when you save this order.</small></>}
  </fieldset>}<details className="checkout-extras"><summary>Optional add-ons</summary>{renderMealOffer()}{renderCartSuggestions()}</details></>:<><div className="review-contact"><strong>{checkout.name} · {checkout.phone}</strong><p>{mode==='delivery'?checkout.address:'Collect from '+settings.address}</p>{mode==='delivery'&&<p>{zone}</p>}{quote.scheduledFor&&<p><strong>Requested delivery: {new Date(quote.scheduledFor).toLocaleString('en-GB',{timeZone:'Asia/Karachi'})} PKT</strong></p>}<button type="button" className="text-link" onClick={()=>setQuote(null)}>Edit details</button></div>{quote.lines.map((l:any,i:number)=><div className="bill-row" key={i}><span>{l.quantity} × {l.name}<small>{l.variant} · {Object.values(l.choices).join(' / ')}</small></span><strong>{money(l.total)}</strong></div>)}{quote.reward&&<p className="saving">{quote.reward.points} points reserved on submission for {quote.reward.title}.</p>}<p className="fine">Estimated points after payment and completion: {Number(quote.pendingPoints||0).toFixed(2)}</p><div className="bill"><div><span>Food subtotal</span><strong>{money(quote.subtotal)}</strong></div><div className="saving"><span>{quote.discountSource||'Discount'} ({quote.discountRate||0}%)</span><strong>−{money(quote.discount)}</strong></div><div><span>Delivery</span><strong>{money(quote.delivery)}</strong></div><div className="bill-total"><span>Total payable</span><strong>{money(quote.total)}</strong></div></div><p className="fine">Payment: {checkout.payment}. Payment remains unverified until checked by staff.</p>{checkout.payment==='Online Payment'&&<div className="online-payment"><h3>Pay online</h3><p>Transfer exactly <strong>{money(quote.total)}</strong> using one of the accounts below, then upload your screenshot. Our team will call to confirm and verify payment.</p><label className="field">Choose receiving account<select value={checkout.paymentProvider} onChange={e=>{setCheckout({...checkout,paymentProvider:e.target.value});setReceipt('');setReceiptFile(null);}}>{settings.onlineAccounts.filter((a:any)=>a.enabled).map((a:any)=><option key={a.provider}>{a.provider}</option>)}</select></label>{(()=>{const account=settings.onlineAccounts.find((a:any)=>a.provider===checkout.paymentProvider&&a.enabled);return account?<div className="bank-details"><strong>{account.provider}</strong><span>Account title: <b>{account.title}</b></span><span>Account number: <b>{account.number}</b></span><button type="button" className="text-link" onClick={()=>copyText(account.number).then(()=>setFlash('Account number copied')).catch(e=>setFlash(e.message))}>Copy account number</button>{account.iban&&<><span>IBAN: <b>{account.iban}</b></span><button type="button" className="text-link" onClick={()=>copyText(account.iban).then(()=>setFlash('IBAN copied')).catch(e=>setFlash(e.message))}>Copy IBAN</button></>}<small>Check that the recipient title matches before confirming the transfer in your payment app.</small></div>:<p className="notice">This payment account is unavailable. Choose another method.</p>})()}<label className="field">Attach payment screenshot<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>uploadReceipt(e.target.files?.[0])}/><small>{uploading?'Uploading…':receipt?'Screenshot attached: '+(receiptFile?.name||'Payment proof'):'PNG, JPEG or WebP · Maximum 5 MB'}</small></label>{receipt&&<a className="text-link" href={'/api/receipt?key='+encodeURIComponent(receipt)} target="_top">View uploaded screenshot</a>}<label className="field">Transaction / reference ID <small>Optional</small><input maxLength={100} value={checkout.paymentReference||''} onChange={e=>setCheckout({...checkout,paymentReference:e.target.value})}/></label><p className="fine">The screenshot is saved with your order. The store verifies your payment before marking the order paid.</p></div>}<p className="notice">Place your order to send it to our counter. Keep the reference so you can track confirmation.</p><label className="check"><input type="checkbox" checked={agreed} onChange={e=>setAgreed(e.target.checked)} required/>I accept the <a href="/terms" target="_blank" rel="noreferrer">order terms, refund policy and allergen information</a>, and agree to be contacted about this order.</label>{!settings.orderingEnabled&&<p className="notice">Checkout is currently awaiting store approval. Your cart is saved.</p>}</>}</div><div className="checkout-actions">{!quote?<button type="submit" className="button navy full" disabled={busy}>{busy?'Checking…':'Review & Send'}<ArrowRight size={17}/></button>:<><button type="button" className="button red full" disabled={busy||uploading||!agreed||!settings.orderingEnabled||checkout.payment==='Online Payment'&&!receipt} onClick={place}>{busy?'Saving order…':'Place website order'}<ArrowUpRight size={18}/></button>{!agreed&&<small>Accept the order terms above to place your order.</small>}</>}</div></form></Modal>}
- {panel==='success'&&lastOrder&&<Modal title="Order saved" close={()=>setPanel('')}><div className="modal-body"><div className="success-icon luxury-success-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27 L22 34 L37 19"/></svg></div><h3>{lastOrder.id}</h3><p>Your order is saved and <strong>awaiting confirmation</strong>.</p><p>The counter can see your saved order. Use your reference to track it, or open WhatsApp to share the summary.</p>{joinError&&<p role="status">Your order is saved. Bite Club signup needs attention. {joinError} <button type="button" className="text-link" onClick={openClub}>Open Bite Club</button></p>}<OrderContact order={lastOrder} whatsapp={settings.whatsapp} phone={settings.phone} onMessage={setFlash}/><button className="button outline full" onClick={()=>loadTrack(lastOrder.id,lastOrder.token)}>Track My Order</button><p className="fine">Opening WhatsApp does not confirm message delivery or acceptance.</p></div></Modal>}
+ {panel==='success'&&lastOrder&&<Modal title="Order saved" close={()=>setPanel('')}><div className="modal-body"><div className="success-icon luxury-success-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27 L22 34 L37 19"/></svg></div><h3>{lastOrder.id}</h3><p>Your order is saved and <strong>awaiting confirmation</strong>.</p><div className="luxury-confirmed-summary" aria-label="Order summary">{lastOrder.data?.lines?.map((line:any,i:number)=><div key={i}><span>{line.quantity} × {line.name}</span><strong>{money(line.total)}</strong></div>)}{Number.isFinite(lastOrder.data?.total)&&<div><span>Total payable</span><strong>{money(lastOrder.data.total)}</strong></div>}</div><p>The counter can see your saved order. Use your reference to track it, or open WhatsApp to share the summary.</p>{joinError&&<p role="status">Your order is saved. Bite Club signup needs attention. {joinError} <button type="button" className="text-link" onClick={openClub}>Open Bite Club</button></p>}<OrderContact order={lastOrder} whatsapp={settings.whatsapp} phone={settings.phone} onMessage={setFlash}/><button className="button outline full" onClick={()=>loadTrack(lastOrder.id,lastOrder.token)}>Track My Order</button><p className="fine">Opening WhatsApp does not confirm message delivery or acceptance.</p></div></Modal>}
  {panel==='orders'&&<Modal title="Your order stories." close={()=>setPanel(member?'account':'')}><div className="modal-body">{!member&&<><p>Orders saved on this device. Keep your private tracking link to open an order on another device.</p>{[...recentOrders,...(lastOrder&&!recentOrders.some(x=>x.id===lastOrder.id)?[lastOrder]:[])].map(o=><article className="order-history" key={o.id}><strong>{o.id}</strong><button className="button outline full" onClick={()=>loadTrack(o.id,o.token)}>Track My Order</button></article>)}</>}{!orders.length?<div className="empty"><ShoppingBag/><h3>{member?'Your first story starts with a bite.':'Members can also sign in to view their account order history.'}</h3></div>:orders.map(o=><article className="order-history" key={o.id}><div><strong>{o.id}</strong><span className="status">{o.status}</span></div><p>{new Date(o.created).toLocaleString('en-GB')} · {money(o.data.total)}</p><p>{o.data.lines.map((l:any)=>l.quantity+' × '+l.name).join(', ')}</p><div><button className="text-link" onClick={()=>loadTrack(o.id,o.token)}>View order</button><button className="text-link" onClick={()=>{const valid=o.data.lines.filter((l:any)=>catalog.some(p=>p.id===l.productId&&p.available!==false));setCart(valid.map((l:any)=>({productId:l.productId,variant:Math.max(0,catalog.find(p=>p.id===l.productId)!.variants.findIndex(v=>v.label===l.variant)),quantity:l.quantity,choices:l.choices,note:l.note})));setPanel('cart');setFlash('Added available items. Current prices and choices apply.');}}>Order again <ArrowRight size={15}/></button></div></article>)}</div></Modal>}
  {panel==='track'&&tracking&&<Modal title="Your order." close={()=>setPanel('')}><div className="modal-body">
   <span className="status" aria-live="polite">{tracking.status==='Ready'&&tracking.data.mode==='pickup'?'Ready for pickup':tracking.status}</span><h3>{tracking.id}</h3>

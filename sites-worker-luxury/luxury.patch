@@ -1,28 +1,92 @@
+diff --git a/app/FestiveTheme.tsx b/app/FestiveTheme.tsx
+index a5b5931..ecc0e07 100644
+--- a/app/FestiveTheme.tsx
++++ b/app/FestiveTheme.tsx
+@@ -23,6 +23,7 @@ const flakes = Array.from({ length: 32 }, (_, index) => {
+ 
+ export default function FestiveTheme() {
+   const pathname = usePathname();
++  const luxuryStorefront = pathname === "/" || /^\/menu(?:\/|$)/.test(pathname || "");
+   const publicStorefront = Boolean(pathname && !/^\/(?:bite-link|track|management|verify)(?:\/|$)/.test(pathname));
+   const [active, setActive] = useState(false);
+ 
+@@ -36,7 +37,7 @@ export default function FestiveTheme() {
+     function updateTheme() {
+       const now = Date.now();
+ 
+-      if (now < christmasStart || now >= campaignEnd) {
++      if (luxuryStorefront || now < christmasStart || now >= campaignEnd) {
+         delete root.dataset.londonBiteSeason;
+         delete root.dataset.londonBiteWinter;
+         setActive(false);
+@@ -60,9 +61,9 @@ export default function FestiveTheme() {
+       delete root.dataset.londonBiteWinter;
+       icon.remove();
+     };
+-  }, [publicStorefront]);
++  }, [publicStorefront, luxuryStorefront]);
+ 
+-  return active && publicStorefront ? (
++  return active && publicStorefront && !luxuryStorefront ? (
+     <div className="lb-winter-snow" aria-hidden="true">
+       {flakes.map((style, index) => <span key={index} style={style} />)}
+     </div>
 diff --git a/app/cart-motion.tsx b/app/cart-motion.tsx
-index 5b1beba..8ec5074 100644
+index 5b1beba..039dd07 100644
 --- a/app/cart-motion.tsx
 +++ b/app/cart-motion.tsx
-@@ -17,16 +17,16 @@ export function MenuQuantity({ id, name, quantity, onAdd, onRemove }: {
+@@ -17,42 +17,21 @@ export function MenuQuantity({ id, name, quantity, onAdd, onRemove }: {
    onAdd: (button: HTMLButtonElement) => void;
    onRemove: () => void;
  }) {
 -  return quantity > 0
 -        ? <m.div layoutId={id} transition={{ layout: { duration: .22, ease: 'easeOut' } }} className="menu-stepper">
 +  return <span className="luxury-quantity-slot">{quantity > 0
-+        ? <m.div layoutId={id} transition={{ layout: { type: 'spring', stiffness: 460, damping: 35 } }} className="menu-stepper">
++        ? <m.div layoutId={id} transition={{ layout: { type: 'tween', duration: .32, ease: [0.16, 1, 0.3, 1] } }} className="menu-stepper">
              <button type="button" aria-label={`Remove one ${name}`} onClick={onRemove}><Minus size={15}/></button>
              <output aria-label={`${name} quantity`}>{quantity}</output>
              <button type="button" disabled={quantity>=30} aria-label={`Add one ${name}`} onClick={event=>onAdd(event.currentTarget)}><Plus size={15}/></button>
            </m.div>
 -        : <m.button layoutId={id} transition={{ layout: { duration: .22, ease: 'easeOut' } }}
-+        : <m.button layoutId={id} transition={{ layout: { type: 'spring', stiffness: 460, damping: 35 } }}
++        : <m.button layoutId={id} transition={{ layout: { type: 'tween', duration: .32, ease: [0.16, 1, 0.3, 1] } }}
              type="button" className="add-btn" onClick={event=>onAdd(event.currentTarget)} aria-label={`Add ${name}`}>
              Add <Plus size={16}/>
 -          </m.button>;
 +          </m.button>}</span>;
  }
  
- export function sendToBag(source: HTMLButtonElement, image: string) {
+-export function sendToBag(source: HTMLButtonElement, image: string) {
+-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+-  if (window.matchMedia('(pointer: coarse)').matches) navigator.vibrate?.(15);
+-  const target = document.querySelector('.site-header .cart-btn');
+-  if (!target || !Element.prototype.animate) return;
+-
+-  const from = source.getBoundingClientRect();
+-  const to = target.getBoundingClientRect();
+-  const x = from.left + from.width / 2;
+-  const y = from.top + from.height / 2;
+-  const dx = to.left + to.width / 2 - x;
+-  const dy = to.top + to.height / 2 - y;
+-  const thumb = document.createElement('img');
+-  thumb.className = 'bag-flight';
+-  thumb.src = image;
+-  thumb.alt = '';
+-  thumb.setAttribute('aria-hidden', 'true');
+-  thumb.style.left = `${x-24}px`;
+-  thumb.style.top = `${y-24}px`;
+-  document.body.appendChild(thumb);
+-  const animation = thumb.animate([
+-    { transform: 'translate(0,0) scale(1)', opacity: .95 },
+-    { transform: `translate(${dx*.43}px,${dy*.55-38}px) scale(.8)`, opacity: .93, offset: .58 },
+-    { transform: `translate(${dx}px,${dy}px) scale(.25)`, opacity: 0 },
+-  ], { duration: 460, easing: 'cubic-bezier(.2,.67,.22,1)' });
+-  void animation.finished.then(()=>thumb.remove(),()=>thumb.remove());
++export function sendToBag(_source: HTMLButtonElement, _image: string) {
++  if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
++  document.querySelector('.site-header .cart-btn')?.animate(
++    [{opacity:.72},{opacity:1}], {duration:420,easing:'cubic-bezier(.16,1,.3,1)'}
++  );
+ }
 diff --git a/app/customer-reviews.css b/app/customer-reviews.css
 index 0bc1c17..84eb9a7 100644
 --- a/app/customer-reviews.css
@@ -52,7 +116,7 @@ index 0dd8c6f..426aea6 100644
      {visible.length>0?<div className="verified-reviews-grid">{visible.slice(0,fullPage?100:6).map(review=><article key={review.id}><div className="verified-review-stars" aria-label={`${review.rating} out of 5 stars`}>{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)}</div><p>“{review.comment}”</p>{review.videoUrl&&<div><video controls playsInline preload="none" src={review.videoUrl} aria-label={"Video review by "+review.name} style={{width:"100%",maxHeight:360,borderRadius:8}}/><a href={review.videoUrl} target="_blank" rel="noopener noreferrer">Open review video ↗</a></div>}<footer><b>{review.name}</b><span>Verified order · {new Date(review.publishedAt).toLocaleDateString('en-GB',{timeZone:'Asia/Karachi',day:'2-digit',month:'short',year:'numeric'})}</span></footer></article>)}</div>:<p className="verified-reviews-empty">{!loaded?'Loading customer reviews…':unavailable?'Customer reviews are temporarily unavailable. Please check again shortly.':reviews.length?'No reviews match this search.':'Approved customer reviews will appear here.'}</p>}
 diff --git a/app/luxury-club.tsx b/app/luxury-club.tsx
 new file mode 100644
-index 0000000..f25e9e3
+index 0000000..0135ec8
 --- /dev/null
 +++ b/app/luxury-club.tsx
 @@ -0,0 +1,58 @@
@@ -70,7 +134,7 @@ index 0000000..f25e9e3
 +  const reduce=useRef(false);
 +  useEffect(()=>{
 +    const mq=window.matchMedia('(prefers-reduced-motion: reduce)');
-+    const update=()=>{reduce.current=mq.matches; if(mq.matches){cancelAnimationFrame(raf.current);current.current={x:0,y:0};tilt.current?.style.removeProperty('transform');}};
++    const update=()=>{reduce.current=mq.matches; if(mq.matches){cancelAnimationFrame(raf.current);raf.current=0;target.current={x:0,y:0};current.current={x:0,y:0};tilt.current?.style.removeProperty('transform');}};
 +    update();mq.addEventListener('change',update);
 +    return()=>{mq.removeEventListener('change',update);cancelAnimationFrame(raf.current);};
 +  },[]);
@@ -86,7 +150,7 @@ index 0000000..f25e9e3
 +    const bounds=e.currentTarget.getBoundingClientRect();
 +    const x=Math.max(0,Math.min(1,(e.clientX-bounds.left)/bounds.width));
 +    const y=Math.max(0,Math.min(1,(e.clientY-bounds.top)/bounds.height));
-+    target.current={x:(.5-y)*16,y:(x-.5)*20};
++    target.current={x:(.5-y)*10,y:(x-.5)*12};
 +    tilt.current?.style.setProperty('--glare-x',`${x*100}%`);
 +    tilt.current?.style.setProperty('--glare-y',`${y*100}%`);
 +    if(!raf.current)raf.current=requestAnimationFrame(tick);
@@ -98,14 +162,14 @@ index 0000000..f25e9e3
 +        <div className={'luxury-card-flip'+(flipped?' is-flipped':'')}>
 +          <div className="luxury-card-face luxury-card-front" aria-hidden={flipped} onClick={()=>setFlipped(true)}>
 +            <span className="luxury-metal-grain" aria-hidden="true"/><span className="luxury-card-glare" aria-hidden="true"/>
-+            <div className="luxury-card-top"><img src="/assets/london-bite-logo.webp" alt="London Bite" width={76} height={64}/><span className="luxury-card-chip" aria-hidden="true"/></div>
-+            <div className="luxury-card-title"><span>LONDON BITE</span><strong>BITE CLUB</strong><small>Direct member · Rewards</small></div>
-+            <div className="luxury-card-perks"><strong>10% OFF · RS 1,000+</strong><span>Direct eligible food orders</span></div>
++            <div className="luxury-card-top"><span className="luxury-card-wordmark">LONDON BITE</span><span className="luxury-card-chip" aria-hidden="true"/></div>
++            <div className="luxury-card-title"><strong>BITE CLUB</strong></div>
++            <div className="luxury-card-perks"><strong>10% OFF · RS 1,000+</strong><span>FREE MURIDKE DELIVERY*</span></div>
 +          </div>
 +          <div className="luxury-card-face luxury-card-back" aria-hidden={!flipped} inert={!flipped}>
 +            <span className="luxury-metal-grain" aria-hidden="true"/>
 +            <div className="luxury-card-stripe" aria-hidden="true"/>
-+            <div className="luxury-card-title"><strong>Member benefits</strong><small>Earn Bite Club points · 10% off eligible orders of Rs 1,000+</small><small>Free Muridke delivery on qualifying orders.</small></div>
++            <div className="luxury-card-title"><strong>Member benefits</strong><small>Earn Bite Club points · 10% off eligible orders of Rs 1,000+</small><small>*Free Muridke delivery on qualifying orders.</small></div>
 +            <button className="luxury-card-join" type="button" onClick={onJoin}>{member?'My Bite Club':'Join free'} <ArrowRight size={16}/></button>
 +          </div>
 +        </div>
@@ -116,14 +180,14 @@ index 0000000..f25e9e3
 +}
 diff --git a/app/luxury-experience.css b/app/luxury-experience.css
 new file mode 100644
-index 0000000..a97addc
+index 0000000..992a817
 --- /dev/null
 +++ b/app/luxury-experience.css
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,294 @@
 +/* London Bite luxury storefront. Keep the existing ordering and SEO contracts. */
 +.bite-theme {
-+ --lb-obsidian:#0b0d12;--lb-charcoal:#161b25;--lb-champagne:#f7f2e9;--lb-paper:#fffdf8;
-+ --lb-crimson:#c8102e;--lb-royal:#012169;--lb-metal:#d2ae69;--lb-hairline:rgba(23,25,35,.12);
++ --lb-obsidian:#0B0C0E;--lb-charcoal:#13151A;--lb-champagne:#F6F2EA;--lb-paper:#FFFFFF;
++ --lb-crimson:#B8142C;--lb-royal:#0B2154;--lb-metal:#C5A664;--lb-hairline:rgba(23,25,35,.12);
 + --cream:var(--lb-champagne);--navy:var(--lb-obsidian);--red:var(--lb-crimson);--blue:var(--lb-royal);
 + --bite-panel:#f2ebdf;--line:var(--lb-hairline);--bite-white:var(--lb-paper);
 + --bite-ease:cubic-bezier(.16,1,.3,1);font-variant-numeric:tabular-nums;
@@ -154,18 +218,13 @@ index 0000000..a97addc
 +.luxury-location-options button{display:flex;gap:.75rem;align-items:center;text-align:left;min-height:48px;padding:.8rem 1rem;border:1px solid var(--lb-hairline);border-radius:14px;background:var(--lb-paper)}
 +.luxury-location-options button span{flex:1}
 +.luxury-location-options button.is-selected{background:#e9edf8;border-color:var(--lb-royal);color:var(--lb-royal)}
-+.bite-theme .bite-hero{background:radial-gradient(ellipse at 75% 45%,#28334b,#11151e 44%,#0b0d12 77%);color:#fff}
-+.bite-theme .bite-store .bite-hero h1.luxury-hero-title{font-family:'Playfair Display',Georgia,serif;font-weight:600;text-transform:none;font-size:clamp(2.8rem,5.6vw,5.5rem);letter-spacing:-.048em;line-height:1.01}
-+.luxury-hero-title>span:not(.storefront-heading-location){overflow:hidden;display:block}
-+.luxury-hero-title>span:not(.storefront-heading-location)>span{display:block;animation:lb-line-in .9s var(--bite-ease) both}
-+.luxury-hero-title>span:nth-child(2)>span{animation-delay:.12s;color:#ead2a1}
-+@keyframes lb-line-in{from{transform:translateY(104%);opacity:.45}to{transform:translateY(0);opacity:1}}
-+.bite-theme .bite-hero .luxury-feature-name{font-family:var(--lb-body);font-size:clamp(1.2rem,2vw,2rem);color:#fff;line-height:1.14;margin:.8rem 0 .5rem}
-+.bite-theme .bite-hero .luxury-feature-name em{color:#ead2a1}
-+.luxury-parallax{width:100%;height:100%;position:relative;display:grid;place-items:center}
++ .luxury-hero-title>span:not(.storefront-heading-location){overflow:hidden;display:block}
++.luxury-hero-title>span:not(.storefront-heading-location)>span{display:block;animation:lb-line-in 1s var(--bite-ease) both}
++.luxury-hero-title>span:nth-child(2)>span{animation-delay:.13s}
++@keyframes lb-line-in{from{transform:translateY(105%);opacity:.4}to{transform:translateY(0);opacity:1}}
 +.bite-theme .bite-home .front-club,.bite-theme .menu-only .front-club {
 + display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:1.5rem;
-+ padding:clamp(1rem,4vw,3.5rem);background:radial-gradient(ellipse at 15% 45%,#1e2c4a,#0a0c13 70%);color:#fff;
++ padding:clamp(1rem,4vw,3.5rem);background:#13151a;color:#fff;
 + border:1px solid #ffffff14;border-radius:24px;margin:1.2rem var(--bite-gutter);
 +}
 +.bite-theme .front-club-copy h2{font-family:'Playfair Display',Georgia,serif;font-weight:600;line-height:1.15}
@@ -177,11 +236,11 @@ index 0000000..a97addc
 +.luxury-card-tilt,.luxury-card-flip{width:100%;height:100%;transform-style:preserve-3d;position:relative}
 +.luxury-card-flip{transition:transform .8s var(--bite-ease)}
 +.luxury-card-flip.is-flipped{transform:rotateY(180deg)}
-+.luxury-card-face{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(.8rem,2.5vw,1.5rem);border:1px solid #d9b8808c;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-style:preserve-3d;box-shadow:0 18px 48px #0007,inset 0 1px 0 #ffffff3a;background:radial-gradient(ellipse at 85% 12%,#761b32aa,transparent 45%),radial-gradient(ellipse at 8% 95%,#21478b,transparent 65%),linear-gradient(135deg,#292b36,#080b12 55%,#131d38);color:#f4f1eb}
++.luxury-card-face{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(.8rem,2.5vw,1.5rem);border:1px solid #d9b8808c;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-style:preserve-3d;box-shadow:inset 0 1px 0 #ffffff24;background:linear-gradient(125deg,#25282c,#0b0c0e 48%,#0b2154);color:#f4f1eb}
 +.luxury-card-back{transform:rotateY(180deg);background:linear-gradient(135deg,#17274b,#070b12 62%)}
 +.luxury-card-glare,.luxury-metal-grain{position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden}
 +.luxury-metal-grain{opacity:.10;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
-+.luxury-card-glare{background:radial-gradient(ellipse at var(--glare-x,55%) var(--glare-y,30%),#ffffff34,#c9ad6a10 28%,transparent 65%);}
++.luxury-card-glare{background:radial-gradient(ellipse at var(--glare-x,55%) var(--glare-y,30%),#ffffff18,#c5a6640b 28%,transparent 65%);}
 +.luxury-card-top,.luxury-card-title,.luxury-card-perks,.luxury-card-join{position:relative;transform:translateZ(18px)}
 +.luxury-card-top{display:flex;justify-content:space-between;align-items:center}
 +.luxury-card-top img{width:60px;height:48px;object-fit:contain}
@@ -211,7 +270,7 @@ index 0000000..a97addc
 +.bite-theme .luxury-quantity-slot :is(.menu-stepper,.add-btn){display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border-radius:999px}
 +.bite-theme .luxury-quantity-slot .add-btn{justify-content:center;background:#151c2e;color:white;border:1px solid #151c2e}
 +.bite-theme .luxury-quantity-slot .menu-stepper{background:#f8e7e6}
-+.bite-theme .sticky-cart{border-radius:999px;bottom:calc(14px + env(safe-area-inset-bottom));box-shadow:0 12px 35px #0710234f}
++.bite-theme .sticky-cart{border-radius:999px;bottom:calc(14px + env(safe-area-inset-bottom));box-shadow:none}
 +.bite-theme dialog.modal{border-radius:22px;border:1px solid #ffffff40;max-width:calc(100% - 20px);overscroll-behavior:contain}
 +.bite-theme dialog.modal::backdrop{background:#070a13a0;backdrop-filter:blur(5px)}
 +.bite-theme .modal-head{background:var(--lb-obsidian);color:#fff}
@@ -226,7 +285,7 @@ index 0000000..a97addc
 +.luxury-reward p{font-size:.77rem;line-height:1.4}
 +.luxury-reward.unlocked{background:linear-gradient(120deg,#101828,#253455);color:#fff;border-color:#d2ae69}
 +.luxury-progress-track{height:8px;overflow:hidden;border-radius:999px;background:#a49a8550}
-+.luxury-progress-track>span{display:block;width:100%;height:100%;transform-origin:left center;background:linear-gradient(90deg,#c8102e,#d2ae69);border-radius:999px;transition:transform .45s var(--bite-ease)}
++.luxury-progress-track>span{display:block;width:100%;height:100%;transform-origin:left center;background:var(--lb-crimson);border-radius:999px;transition:transform .45s var(--bite-ease)}
 +.luxury-reward.unlocked .luxury-progress-track>span{background:linear-gradient(90deg,#bd9851,#f3dba3,#bd9851)}
 +.luxury-reward.unlocked .luxury-progress-track{position:relative}
 +.luxury-reward.unlocked .luxury-progress-track:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff8,transparent);animation:lb-shimmer 1.1s var(--bite-ease) both}
@@ -236,9 +295,9 @@ index 0000000..a97addc
 +.bite-theme .cart-lines .cart-line{animation:lb-cart-enter .28s var(--bite-ease) both}
 +@keyframes lb-cart-enter{from{transform:translateY(8px);opacity:.5}to{transform:none;opacity:1}}
 +.luxury-success-check svg{width:56px;height:56px;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
-+.luxury-success-check circle{stroke-dasharray:145;stroke-dashoffset:145;animation:lb-draw .6s var(--bite-ease) forwards}
-+.luxury-success-check path{stroke-dasharray:38;stroke-dashoffset:38;animation:lb-draw .45s .28s var(--bite-ease) forwards}
-+@keyframes lb-draw{to{stroke-dashoffset:0}}
++.luxury-success-check circle{animation:lb-check-in .6s var(--bite-ease) both}
++.luxury-success-check path{animation:lb-check-in .45s .28s var(--bite-ease) both}
++@keyframes lb-check-in{from{clip-path:inset(0 100% 0 0);opacity:0}to{clip-path:inset(0);opacity:1}}
 +@media(min-width:1100px){.bite-theme .luxury-header{grid-template-columns:auto 1fr auto}.bite-theme .luxury-header nav{display:flex}}
 +@media(max-width:1099px){
 + .bite-theme .luxury-header{grid-template-columns:1fr auto;gap:.25rem .5rem;padding:.35rem 1rem .5rem}
@@ -271,7 +330,7 @@ index 0000000..a97addc
 + .bite-theme .modal.bag-drawer{height:92dvh}
 + .bite-theme .modal.checkout-dialog{max-width:100%}
 +}
-+@media(pointer:coarse) and (prefers-reduced-motion:no-preference){.luxury-card-tilt{animation:lb-breathe 6s ease-in-out infinite}@keyframes lb-breathe{0%,100%{transform:rotateY(-2deg) rotateX(1deg)}50%{transform:rotateY(2deg) rotateX(-1deg)}}}
++@media(pointer:coarse) and (prefers-reduced-motion:no-preference){.luxury-card-tilt{animation:none}@keyframes lb-breathe{0%,100%{transform:rotateY(-2deg) rotateX(1deg)}50%{transform:rotateY(2deg) rotateX(-1deg)}}}
 +@media(prefers-reduced-motion:reduce){
 + .luxury-header *, .luxury-card-tilt,.luxury-card-flip,.luxury-hero-title>span>span,.luxury-progress-track>span,.luxury-reward.unlocked .luxury-progress-track:after,.luxury-category-indicator,.luxury-success-check :is(circle,path),.luxury-drag-handle,.bite-theme .cart-lines .cart-line,.bite-theme .modal:is(.bag-drawer,.product-sheet,.luxury-sheet)[open]{animation:none!important;transition:none!important}
 + .luxury-status-pill i:after{display:none}.luxury-success-check :is(circle,path){stroke-dashoffset:0}.luxury-card-tilt{transform:none!important}.luxury-parallax{transform:none!important}
@@ -281,74 +340,189 @@ index 0000000..a97addc
 +.bite-theme .luxury-review-link .luxury-reviewed-orders{color:#e9e3d6}
 +@media(max-width:650px){.luxury-reviewed-orders{display:none}}
 +
-+/* Lenis owns wheel interpolation; native touch/overlay scrolling stays native. */
-+html.lenis { scroll-behavior: auto !important; }
++
 +
 +.bite-theme .luxury-review-link strong,.bite-theme .luxury-review-link > svg:first-child { color: #f1d29c; }
++
++/* Editorial storefront: one visual system, independent of operational screens. */
++@font-face{font-family:LB Editorial Sans;src:url('/fonts/instrument-sans.woff2') format('woff2');font-style:normal;font-weight:400 700;font-display:swap}
++@font-face{font-family:LB Editorial Serif;src:url('/fonts/instrument-serif-italic.woff2') format('woff2');font-style:italic;font-weight:400;font-display:swap}
++.bite-theme:has(.luxury-header){--lb-body:'LB Editorial Sans',Arial,sans-serif;--lb-display:Georgia,'Times New Roman',serif;--bite-gutter:clamp(16px,5vw,80px);--gold:#F6F2EA;font-family:var(--lb-body);background:var(--lb-champagne);color:#141518}
++.bite-theme:has(.luxury-header) :is(button,input,select,textarea){font-family:inherit;font-variant-numeric:tabular-nums}
++.bite-theme :is(.luxury-header,.bite-store,.bite-footer,dialog.modal) svg.lucide{stroke-width:1.5}
++.bite-theme .site-header.bite-header.luxury-header{position:sticky;top:0;z-index:80;min-height:0;max-width:none;width:100%;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 16px;padding:12px var(--bite-gutter);background:rgba(11,12,14,.96);box-shadow:none;border-bottom:1px solid #ffffff17;grid-template-rows:auto auto;align-items:center}
++.bite-theme .luxury-header .editorial-brand{display:flex;align-items:center;gap:8px;min-width:0;color:#fff;text-decoration:none;letter-spacing:.12em;font-size:12px;font-weight:700;white-space:nowrap}
++.bite-theme .site-header.bite-header.luxury-header .editorial-brand img{width:42px;height:38px;object-fit:contain;filter:none;transform:none}
++.bite-theme .luxury-header nav{gap:16px;font-size:13px}
++.bite-theme .luxury-header nav a{color:#f6f2ea}
++.bite-theme .luxury-header nav a:hover{color:white}
++.bite-theme .luxury-header .account-btn,.bite-theme .luxury-header .mobile-toggle{background:transparent;color:white;border:1px solid #ffffff19;border-radius:50%;min-width:44px;min-height:44px}
++.bite-theme .luxury-header.is-condensed{background:rgba(11,12,14,.91)}
++.bite-theme .luxury-header.is-condensed .editorial-brand img{transform:scale(.9)}
++.luxury-header-meta{justify-content:center}
++.luxury-status-pill,.luxury-location-pill{background:transparent;border-color:#ffffff20;font-size:12px;font-weight:500}
++.luxury-status-pill.is-open i:after{inset:0;animation:lb-pulse 2.8s ease-out infinite}
++.bite-theme .site-header.bite-header.luxury-header .cart-btn{min-height:44px;background:var(--lb-crimson);padding:8px 13px;box-shadow:none}
++.bite-theme .luxury-header .cart-btn .bag-count{animation:none}
++.bite-theme .bite-store{max-width:none;background:var(--lb-champagne);color:#141518;min-width:0}
++.editorial-hero{background:#0b0c0e;color:#f6f2ea;padding:clamp(40px,6vw,88px) var(--bite-gutter);border-bottom:1px solid #ffffff17}
++.editorial-hero-inner{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(24px,5vw,80px);align-items:center;max-width:1440px;margin:auto}
++.editorial-hero-copy{min-width:0}
++.editorial-locality{font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:500;color:#c4c0b8;margin:0 0 24px}
++.bite-theme .bite-store .editorial-hero h1{font-family:var(--lb-display);font-size:clamp(42px,5.7vw,92px);font-weight:400;line-height:1.01;letter-spacing:-.045em;text-transform:none;color:#f6f2ea;margin:0 0 24px}
++.editorial-hero h1 em{font-family:'LB Editorial Serif',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.025em}
++.editorial-subline{font-size:clamp(15px,1.4vw,20px);line-height:1.6;color:#cac7be;max-width:38ch;margin:0 0 28px}
++.editorial-primary{display:inline-flex;align-items:center;gap:24px;justify-content:space-between;min-height:52px;padding:14px 24px;background:#b8142c;color:white;text-decoration:none;font-weight:600;font-size:15px;border-radius:3px}
++.editorial-primary:hover{background:#a00f25}
++.editorial-hours{font-size:12px;color:#c4c0b8;margin:18px 0 0}
++.editorial-hero-figure{margin:0;min-width:0}
++.editorial-hero-image{aspect-ratio:1.25;overflow:hidden;background:#13151a;border:1px solid #ffffff17}
++.editorial-hero-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;transform:scale(1.045)}
++.editorial-hero-figure figcaption{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #ffffff17;padding:12px 0;font-size:13px;color:#c4c0b8}
++.editorial-hero-figure figcaption span:first-child{color:#fff}
++.bite-theme .luxury-review-link{display:flex;justify-content:center;align-items:center;background:#f6f2ea;color:#141518;border-bottom:1px solid #14151817;border-radius:0;padding:16px var(--bite-gutter);box-shadow:none}
++.bite-theme .luxury-review-link strong,.bite-theme .luxury-review-link>svg:first-child,.bite-theme .luxury-review-link .luxury-reviewed-orders{color:#141518}
++.bite-theme .luxury-review-link span{font-size:12px;color:#4b4a46}
++.editorial-order-update{padding:12px var(--bite-gutter);border-bottom:1px solid #14151817}
++.bite-theme .bite-store .section{max-width:1440px;margin:auto;padding:clamp(40px,6vw,80px) var(--bite-gutter);background:#f6f2ea;border:0}
++.bite-theme .bite-store .section-heading{margin-bottom:24px;gap:16px;align-items:end}
++.bite-theme .bite-store .section-heading :is(h1,h2),.bite-theme .bite-categories h2{font-family:var(--lb-display);font-size:clamp(32px,4.3vw,58px);line-height:1.05;letter-spacing:-.035em;font-weight:400;text-transform:none;color:#141518}
++.bite-theme .bite-store .section-heading .text-link,.bite-theme .bite-store .menu-deal-action a{color:#141518;font-weight:600;text-underline-offset:4px}
++.bite-theme .bite-store .featured-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;overflow:visible}
++.bite-theme .bite-store .menu-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
++.bite-theme .bite-store :is(.menu-grid,.featured-grid) .food-card{display:flex;flex-direction:column;min-width:0;background:white;border:1px solid #14151813;box-shadow:none;border-radius:4px;overflow:hidden;transform:none}
++.bite-theme .bite-store :is(.menu-grid,.featured-grid) .food-image{aspect-ratio:4/3;min-height:0;overflow:hidden;background:#13151a;position:relative}
++.bite-theme .bite-store :is(.menu-grid,.featured-grid) .food-image>img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:none;transition:transform 700ms cubic-bezier(.16,1,.3,1)}
++.bite-theme .bite-store .food-card:hover{border-color:#14151824;box-shadow:none;transform:none}
++@media(hover:hover){.bite-theme .bite-store .food-card:hover .food-image>img{transform:scale(1.035)}}
++.bite-theme .bite-store .food-image .fav{background:#ffffffef;color:#141518;box-shadow:none;border:0;width:36px;height:36px;min-width:36px;min-height:36px}
++.bite-theme .bite-store .food-image .fav.saved{color:#b8142c}
++.bite-theme .bite-store .food-info{padding:16px;gap:8px}
++.bite-theme .bite-store .food-info h3{font-family:var(--lb-body);font-size:clamp(16px,1.6vw,21px);line-height:1.24;font-weight:600;letter-spacing:-.018em;text-transform:none;color:#141518;margin:0}
++.bite-theme .bite-store .food-info p{font-size:13px;line-height:1.5;color:#57544d;min-height:0;padding:0;margin:0}
++.bite-theme .bite-store .food-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:8px}
++.bite-theme .bite-store .food-bottom>strong{font-size:15px;color:#141518;white-space:nowrap}
++.bite-theme .bite-store .food-bottom .friday-price{color:#141518}
++.bite-theme .bite-store .add-btn,.bite-theme .luxury-quantity-slot .add-btn{background:#b8142c;color:white;border:1px solid #b8142c;box-shadow:none;border-radius:3px;min-height:44px;transition:none}
++.bite-theme .luxury-quantity-slot .menu-stepper{background:white;border:1px solid #14151826;border-radius:3px;color:#141518;box-shadow:none;min-height:44px}
++.bite-theme .luxury-quantity-slot .menu-stepper button{background:transparent;color:#141518}
++.bite-theme .bite-store .home-menu-collection{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
++.bite-theme .bite-store .home-menu-collection>a{background:white;color:#141518;border:1px solid #14151813;border-radius:4px;box-shadow:none;overflow:hidden}
++.bite-theme .bite-store .collection-photo{aspect-ratio:4/3;background:#13151a}
++.bite-theme .bite-store .collection-photo img{width:100%;height:100%;object-fit:cover}
++.bite-theme .bite-store .collection-caption{padding:16px}
++.bite-theme .bite-store .collection-caption h3{font-family:var(--lb-body);font-size:18px;letter-spacing:-.02em;font-weight:600;text-transform:none}
++.bite-theme .bite-store .front-club{margin:0;padding:clamp(48px,7vw,96px) var(--bite-gutter);border:0;border-radius:0;gap:24px 80px;background:#13151a;max-width:none;color:#f6f2ea}
++.bite-theme .front-club-copy h2{font-family:var(--lb-display);text-transform:none;letter-spacing:-.035em;font-size:clamp(36px,5vw,64px);font-weight:400;color:#f6f2ea}
++.bite-theme .front-club-copy p{color:#c4c0b8;font-size:16px}
++.bite-theme .front-club-actions .button{color:#fff;background:#b8142c;border:1px solid #b8142c;border-radius:3px}
++.bite-theme .front-club-actions .text-link{color:#f6f2ea}
++.luxury-card-wordmark{font-size:11px;letter-spacing:.17em;font-weight:600;color:#d3bd92}
++.luxury-card-face{border-color:#c5a66465;border-radius:12px}
++.luxury-card-title strong{font-family:Georgia,serif;font-weight:400}
++.luxury-card-perks strong,.luxury-card-perks span{color:#e4d0a0;letter-spacing:.075em}
++.luxury-card-chip{background:linear-gradient(135deg,#ac8d56,#d3bd92,#9a804e)}
++.luxury-card-flip-btn{border-radius:3px;font-weight:500}
++.bite-theme .bite-store .luxury-category-bar{top:112px;background:#f6f2eaee;margin:0 0 24px;padding:8px;border-radius:4px;box-shadow:none;border-color:#14151817;gap:4px}
++.bite-theme .bite-store .luxury-category-bar :is(button,a){border-radius:3px;color:#141518;font-weight:500}
++.bite-theme .bite-store .luxury-category-bar .active{color:#fff}
++.luxury-category-indicator{border-radius:3px;background:#141518}
++.bite-theme dialog.modal{color:#141518;border:1px solid #14151824;border-radius:12px;box-shadow:none;background:white}
++.bite-theme .modal-head{background:white;color:#141518;border-bottom:1px solid #14151817}
++.bite-theme .modal-head h2{font-family:Georgia,serif;font-weight:400;color:#141518;font-size:25px;text-transform:none}
++.bite-theme .modal-head .icon-btn{color:#141518;border:1px solid #14151817;background:transparent}
++.bite-theme .modal .button.red{background:#b8142c;border-color:#b8142c;color:#fff;border-radius:3px}
++.bite-theme .modal .option{border-radius:4px}
++.bite-theme .modal .option.selected{color:white;background:#0b2154;border-color:#0b2154}
++.luxury-reward{border:1px solid #14151817;border-radius:4px;background:#f6f2ea}
++.luxury-reward.unlocked{background:#efe6d2;color:#141518}
++.bite-theme .cart-suggestions li{border-radius:4px}
++.bite-theme .sticky-cart{display:none}
++.bite-theme .bite-footer{background:#0b0c0e;color:#f6f2ea}
++.bite-theme .bite-footer a{color:#f6f2ea}
++@media(max-width:1200px){.bite-theme .bite-store .featured-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bite-theme .bite-store .menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.bite-theme .luxury-header nav{gap:10px;font-size:12px}}
++@media(max-width:1099px){.bite-theme .site-header.bite-header.luxury-header{grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;padding:8px 16px}.bite-theme .luxury-header nav{background:#0b0c0e;box-shadow:none}.luxury-header-meta{justify-content:space-between}.bite-theme .luxury-header .editorial-brand{font-size:11px}.luxury-location-pill{max-width:64%}}
++@media(max-width:760px){
++ .editorial-hero{padding:32px 24px 24px}.editorial-hero-inner{grid-template-columns:minmax(0,1fr);gap:24px}.editorial-locality{font-size:10px;margin-bottom:16px}.bite-theme .bite-store .editorial-hero h1{font-size:clamp(43px,11vw,67px);margin-bottom:16px}.editorial-subline{margin-bottom:24px}.editorial-hero-image{aspect-ratio:1.4}.editorial-hero-figure figcaption{font-size:11px}
++ .bite-theme .bite-store .featured-grid,.bite-theme .bite-store .menu-grid,.bite-theme .bite-store .home-menu-collection{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
++ .bite-theme .bite-store .food-info{padding:12px}.bite-theme .bite-store .food-info h3{font-size:16px}.bite-theme .bite-store .food-info p{font-size:12px;line-height:1.4}
++ .bite-theme .bite-store .food-bottom{align-items:flex-start;flex-direction:column;gap:8px}.bite-theme .bite-store .food-bottom>.add-btn,.bite-theme .luxury-quantity-slot{width:100%;min-width:0}
++ .bite-theme .bite-store .collection-caption{padding:12px}.bite-theme .bite-store .collection-caption h3{font-size:16px}
++ .bite-theme .bite-store .front-club{padding:40px 24px;grid-template-columns:minmax(0,1fr);gap:20px}
++ .bite-theme .front-club .luxury-club-stage{grid-column:1;grid-row:auto;order:1}.bite-theme .front-club-copy{order:0}.bite-theme .front-club-actions{order:2;grid-column:1}
++ .bite-theme .bite-store .luxury-category-bar{top:104px}
++ .bite-theme .sticky-cart{display:flex;left:16px;right:16px;width:calc(100% - 32px);bottom:calc(12px + env(safe-area-inset-bottom));border-radius:4px;background:#0b0c0e;color:white;min-height:52px;box-shadow:none;border:1px solid #ffffff17}
++ .luxury-drag-handle{background:white}.luxury-drag-handle:after{background:#14151835}
++ .bite-theme .modal:is(.bag-drawer,.product-sheet,.luxury-sheet)[open]{border-radius:16px 16px 0 0}
++}
++@media(max-width:380px){.bite-theme .luxury-header .editorial-brand{letter-spacing:.05em}.bite-theme .site-header.bite-header.luxury-header .editorial-brand img{width:32px;height:34px}.bite-theme .luxury-header .header-actions{gap:4px}.bite-theme .luxury-header .account-btn,.bite-theme .luxury-header .mobile-toggle{min-width:40px}.luxury-status-pill,.luxury-location-pill{font-size:11px;padding:6px 8px}}
++@media(prefers-reduced-motion:reduce){.editorial-hero-image img{transform:none!important}.bite-theme .bite-store .food-image>img{transition:none!important}.luxury-hero-title>span>span{animation:none!important}.luxury-success-check :is(circle,path){clip-path:none!important}}
++/* Override the retired dark featured-card palette; keep the entire order canvas legible. */
++.bite-theme .bite-store.bite-home .featured .food-card{color:#141518;background:#fff;border-color:#14151813}
++.bite-theme .bite-store.bite-home .featured .food-info>p{color:#57544d}
++.bite-theme .bite-store.bite-home .featured .food-bottom>strong{color:#141518}
++.bite-theme .bite-store.bite-home .featured .food-image{border-radius:0;min-height:0}
++.bite-theme .bite-store.bite-home .featured .add-btn{background:#b8142c;color:white;border:1px solid #b8142c}
++.bite-theme .bite-store.bite-home .featured .add-btn:hover:not(:disabled){background:#a00f25}
++.bite-theme .bite-store.bite-home .featured .menu-stepper{background:white}
++.bite-theme .bite-store .luxury-category-bar{top:var(--luxury-header-height,120px)}
++.luxury-location-group{display:grid;gap:8px}
++.luxury-location-group h3{font:600 12px var(--lb-body);text-transform:uppercase;letter-spacing:.07em;color:#57544d;margin:12px 0 4px}
++.luxury-location-options button{border-radius:4px}
++.luxury-location-options button.is-selected{background:#0b2154;color:white;border-color:#0b2154}
++.luxury-confirmed-summary{border-top:1px solid #14151817;border-bottom:1px solid #14151817;margin:16px 0;padding:12px 0;display:grid;gap:10px}
++.luxury-confirmed-summary>div{display:flex;justify-content:space-between;align-items:start;gap:12px;text-align:left;font-size:14px}
++.luxury-confirmed-summary>div:last-child{border-top:1px solid #14151817;padding-top:10px;font-weight:700}
++@media(max-width:760px){.bite-theme .bite-store.bite-home .featured .food-image{min-height:0}}
++.bite-theme .bite-store .editorial-hero h1 em{color:#f6f2ea}
++.bite-theme .bite-store .menu-section .section-heading{text-align:left;justify-content:space-between}
++.bite-theme .bite-store .menu-section .section-heading>div:first-child{text-align:left;margin:0}
++@media(max-width:760px){.bite-theme .sticky-cart{transform:none!important;margin:0;max-width:none;min-width:0}.bite-theme .bite-store .menu-section .section-heading{align-items:stretch}}
 diff --git a/app/luxury-motion.tsx b/app/luxury-motion.tsx
 new file mode 100644
-index 0000000..68ee761
+index 0000000..251e16e
 --- /dev/null
 +++ b/app/luxury-motion.tsx
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,33 @@
 +'use client';
 +
-+import {useEffect, type ReactNode} from 'react';
-+import gsap from 'gsap';
-+import {ScrollTrigger} from 'gsap/ScrollTrigger';
++import {useEffect,type ReactNode} from 'react';
 +
-+// One scroll/motion controller for the storefront. Normal touch scrolling is native.
-+export default function LuxuryMotion({children}:{children:ReactNode}) {
-+  useEffect(() => {
-+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-+    let dispose=()=>{};
-+    let generation=0;
-+    const setup=async()=>{
-+      dispose(); const id=++generation;
-+      if(reduced.matches)return;
-+      gsap.registerPlugin(ScrollTrigger);
-+      gsap.ticker.lagSmoothing(0);
-+      const context=gsap.context(()=>{
-+        document.querySelectorAll<HTMLElement>('[data-luxury-parallax]').forEach(node=>{
-+          gsap.to(node,{y: -18,ease:'none',scrollTrigger:{trigger:node.parentElement!,start:'top bottom',end:'bottom top',scrub:true}});
-+        });
-+      });
-+      // Desktop wheel smoothing only; native touch remains unchanged.
-+      let lenis: import('lenis').default|null=null;
-+      const desktop=window.matchMedia('(hover:hover) and (pointer:fine)');
-+      const ticker=(time:number)=>lenis?.raf(time*1000);
-+      const update=()=>ScrollTrigger.update();
-+      let frame=0;
-+      const refresh=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>ScrollTrigger.refresh());};
-+      const resize=typeof ResizeObserver==='undefined'?null:new ResizeObserver(refresh);
-+      const surface=document.querySelector('.bite-store');
-+      if(surface)resize?.observe(surface);
-+      window.addEventListener('load',refresh);
-+      dispose=()=>{resize?.disconnect();window.removeEventListener('load',refresh);cancelAnimationFrame(frame);gsap.ticker.remove(ticker);lenis?.off('scroll',update);lenis?.destroy();context.revert();};
-+      if(desktop.matches){
-+        try{
-+          const {default:Lenis}=await import('lenis');
-+          if(id!==generation)return;
-+          lenis=new Lenis({syncTouch:false,smoothWheel:true,autoRaf:false,prevent:node=>!!node.closest('dialog, [data-native-scroll]')});
-+          lenis.on('scroll',update);
-+          gsap.ticker.add(ticker);
-+        }catch{gsap.ticker.remove(ticker);lenis?.destroy();lenis=null;/* Native scrolling is the safe fallback. */}
-+      }
-+      if(id===generation)refresh();
-+    };
-+    void setup();
-+    const changed=()=>void setup();
-+    reduced.addEventListener('change',changed);
-+    return()=>{generation++;reduced.removeEventListener('change',changed);dispose();};
-+  },[]);
-+  return <>{children}</>;
++// One passive, frame-coalesced native scroll controller. No touch interception.
++export default function LuxuryMotion({children}:{children:ReactNode}){
++ useEffect(()=>{
++  const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
++  let frame=0;
++  const nodes=Array.from(document.querySelectorAll<HTMLElement>('[data-luxury-parallax]'));
++  const paint=()=>{
++   frame=0;
++   for(const node of nodes){
++    if(preference.matches){node.style.removeProperty('transform');continue;}
++    const rect=node.parentElement?.getBoundingClientRect();
++    if(!rect||rect.bottom<0||rect.top>window.innerHeight)continue;
++    const travel=Math.min(14,Math.max(-14,-rect.top*.035));
++    node.style.transform='translate3d(0,'+travel+'px,0) scale(1.045)';
++   }
++  };
++  const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint);};
++  window.addEventListener('scroll',schedule,{passive:true});
++  window.addEventListener('resize',schedule,{passive:true});
++  preference.addEventListener('change',schedule);
++  const header=document.querySelector<HTMLElement>('.luxury-header');
++  const measure=()=>{if(header)document.documentElement.style.setProperty('--luxury-header-height',header.offsetHeight+'px');};
++  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(measure);
++  if(header)observer?.observe(header);
++  measure();schedule();
++  return()=>{observer?.disconnect();document.documentElement.style.removeProperty('--luxury-header-height');window.removeEventListener('scroll',schedule);window.removeEventListener('resize',schedule);preference.removeEventListener('change',schedule);cancelAnimationFrame(frame);nodes.forEach(node=>node.style.removeProperty('transform'));};
++ },[]);
++ return <>{children}</>;
 +}
 diff --git a/app/luxury-ordering.tsx b/app/luxury-ordering.tsx
 new file mode 100644
-index 0000000..66fb0b2
+index 0000000..7220dce
 --- /dev/null
 +++ b/app/luxury-ordering.tsx
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,54 @@
 +'use client';
 +
 +import {useEffect,useRef} from 'react';
@@ -371,7 +545,18 @@ index 0000000..66fb0b2
 +}
 +
 +export function LocationOptions({zones,zone,onSelect}:{zones:{name:string}[];zone:string;onSelect:(name:string)=>void}){
-+ return <div className="luxury-location-options">{zones.map(area=><button type="button" className={zone===area.name?'is-selected':''} key={area.name} onClick={()=>onSelect(area.name)}><MapPin size={17}/><span>{area.name}</span>{zone===area.name&&<Check size={17}/>}</button>)}</div>;
++ const sections=[
++  {title:'SA Gardens · Phase 2',match:(name:string)=>/phase\s*2/i.test(name)},
++  {title:'SA Gardens · Phase 1',match:(name:string)=>/phase\s*1/i.test(name)},
++  {title:'Universities',match:(name:string)=>/\b(?:UET|GCU|hostels?)\b/i.test(name)},
++  {title:'Muridke & nearby areas',match:(_:string)=>true},
++ ];
++ const remaining=[...zones];
++ return <div className="luxury-location-options">{sections.map(section=>{
++  const group=remaining.filter(area=>section.match(area.name));
++  group.forEach(area=>remaining.splice(remaining.indexOf(area),1));
++  return group.length?<section className="luxury-location-group" key={section.title}><h3>{section.title}</h3>{group.map(area=><button type="button" className={zone===area.name?'is-selected':''} key={area.name} onClick={()=>onSelect(area.name)} aria-pressed={zone===area.name}><MapPin size={17}/><span>{area.name}</span>{zone===area.name&&<Check size={17}/>}</button>)}</section>:null;
++ })}</div>;
 +}
 +
 +export function SlidingCategoryIndicator({activeKey}:{activeKey:string}){
@@ -387,59 +572,178 @@ index 0000000..66fb0b2
 +   indicator.style.transform=`translateX(${active.offsetLeft}px) scaleX(${active.offsetWidth})`;
 +   if(active.offsetLeft<bar.scrollLeft||active.offsetLeft+active.offsetWidth>bar.scrollLeft+bar.clientWidth)bar.scrollTo({left:active.offsetLeft-12,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 +  });};
-+  const observer=new ResizeObserver(position);observer.observe(bar);position();
-+  return()=>{observer.disconnect();cancelAnimationFrame(frame);};
++  const observer=typeof ResizeObserver==='undefined'?null:new ResizeObserver(position);observer?.observe(bar);position();
++  return()=>{observer?.disconnect();cancelAnimationFrame(frame);};
 + },[activeKey]);
 + return <span ref={ref} className="luxury-category-indicator" aria-hidden="true"/>;
 +}
 diff --git a/app/storefront-hero.tsx b/app/storefront-hero.tsx
-index 47475d4..6c02800 100644
+index 47475d4..e065d3e 100644
 --- a/app/storefront-hero.tsx
 +++ b/app/storefront-hero.tsx
-@@ -8,6 +8,7 @@ import { businessLocality, businessName } from '@/lib/business';
- type HeroSlide = {id:string; label:string; title:string; accent:string; description:string; image:string; cutout?:boolean};
- const slides:HeroSlide[] = [
-   {id:'camden-peri', label:'Camden Peri', title:'Camden', accent:'Peri Peri', description:'Flame-grilled chicken with a peri peri kick.', image:'/assets/hero-burger.webp'},
-+  {id:'mayfair-beef', label:'Mayfair Beef', title:'Mayfair', accent:'Beef', description:'Smashed beef with house toppings.', image:'/assets/mayfair-beef.webp'},
-   {id:'london-mighty', label:'London Mighty', title:'London', accent:'Mighty', description:'Two crispy chicken fillets with melted cheese, lettuce and sauce.', image:'/assets/hero-food/london-mighty.webp', cutout:true},
-   {id:'soho-melt', label:'Soho Melt', title:'Soho', accent:'Melt', description:'The Pizza Burger, with crispy chicken and a cheesy pizza bun.', image:'/assets/menu-originals/soho-melt.jpeg'},
-   {id:'london-salsa-wings', label:'Salsa Wings', title:'Salsa', accent:'Wings', description:'Crispy chicken wings tossed with salsa seasoning.', image:'/assets/menu-originals/salsa-wings.webp'},
-@@ -71,7 +72,7 @@ export default function StorefrontHero({products,onOrder,orderingReady}: {produc
-     start.current=null;
-     if(event.pointerType!=='touch'||!point)return;
-     const horizontal=point.x-event.clientX,vertical=point.y-event.clientY;
+@@ -1,139 +1,26 @@
+ 'use client';
+ 
+-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+-import { ArrowLeft, ArrowRight, MapPin, Pause, Play } from 'lucide-react';
+-import type { Product } from '@/lib/pricing';
+-import { businessLocality, businessName } from '@/lib/business';
+-
+-type HeroSlide = {id:string; label:string; title:string; accent:string; description:string; image:string; cutout?:boolean};
+-const slides:HeroSlide[] = [
+-  {id:'camden-peri', label:'Camden Peri', title:'Camden', accent:'Peri Peri', description:'Flame-grilled chicken with a peri peri kick.', image:'/assets/hero-burger.webp'},
+-  {id:'london-mighty', label:'London Mighty', title:'London', accent:'Mighty', description:'Two crispy chicken fillets with melted cheese, lettuce and sauce.', image:'/assets/hero-food/london-mighty.webp', cutout:true},
+-  {id:'soho-melt', label:'Soho Melt', title:'Soho', accent:'Melt', description:'The Pizza Burger, with crispy chicken and a cheesy pizza bun.', image:'/assets/menu-originals/soho-melt.jpeg'},
+-  {id:'london-salsa-wings', label:'Salsa Wings', title:'Salsa', accent:'Wings', description:'Crispy chicken wings tossed with salsa seasoning.', image:'/assets/menu-originals/salsa-wings.webp'},
+-  {id:'the-junior-bite', label:'Junior Bite', title:'Junior', accent:'Bite', description:'Bantu Patty Burger, four nuggets, small fries and a small juice.', image:'/assets/hero-food/junior-bite.webp', cutout:true},
+-  {id:'cheese-crust', label:'Cheese Crust Pizza', title:'Cheese Crust', accent:'Pizza', description:'A golden crust filled with melted cheese.', image:'/assets/hero-food/cheese-crust.webp', cutout:true},
+-  {id:'tender-chips', label:'Tender & Chips', title:'Tender', accent:'& Chips', description:'Crispy tenders, golden chips and sauce in one box.', image:'/assets/menu-originals/tenders-and-chips.jpeg'},
+-];
+-
+-export default function StorefrontHero({products,onOrder,orderingReady}: {products:Product[];onOrder:(product:Product)=>void;orderingReady:boolean}) {
+-  const [index,setIndex]=useState(0);
+-  const [playing,setPlaying]=useState(false);
+-  const [hovering,setHovering]=useState(false);
+-  const frame=useRef(0);
+-  const start=useRef<{x:number;y:number}|null>(null);
+-  const ignoreTapUntil=useRef(0);
+-  const fineMotion=useRef<MediaQueryList|null>(null);
+-  const slide=slides[index];
+-  const product=products.find(item=>item.id===slide.id);
+-  const price=product?.available!==false?product?.variants.find(variant=>variant.available!==false)?.price:undefined;
+-
+-  useEffect(()=>{
+-    fineMotion.current=window.matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+-    const preference=window.matchMedia('(prefers-reduced-motion: reduce)');
+-    const update=()=>setPlaying(!preference.matches&&!(navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData);
+-    update();
+-    preference.addEventListener('change',update);
+-    return()=>{preference.removeEventListener('change',update);cancelAnimationFrame(frame.current);};
+-  },[]);
+-
+-  useEffect(()=>{
+-    if(!playing||hovering)return;
+-    const timer=window.setTimeout(()=>{
+-      if(!document.hidden)setIndex(current=>(current+1)%slides.length);
+-    },7500);
+-    const resume=()=>{if(!document.hidden)setIndex(current=>(current+1)%slides.length);};
+-    document.addEventListener('visibilitychange',resume);
+-    return()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',resume);};
+-  },[index,playing,hovering]);
+-
+-  function select(next:number){
+-    setPlaying(false);
+-    setIndex((next+slides.length)%slides.length);
+-  }
+-
+-  function tilt(event:PointerEvent<HTMLElement>){
+-    if(!fineMotion.current?.matches||event.pointerType==='touch')return;
+-    const stage=event.currentTarget;
+-    const {clientX,clientY}=event;
+-    cancelAnimationFrame(frame.current);
+-    frame.current=requestAnimationFrame(()=>{
+-      const bounds=stage.getBoundingClientRect();
+-      const x=(clientX-bounds.left)/bounds.width-.5;
+-      const y=(clientY-bounds.top)/bounds.height-.5;
+-      stage.style.setProperty('--stage-x',`${x*13}deg`);
+-      stage.style.setProperty('--stage-y',`${-y*12}deg`);
+-    });
+-  }
+-
+-  function finishSwipe(event:PointerEvent<HTMLElement>){
+-    const point=start.current;
+-    start.current=null;
+-    if(event.pointerType!=='touch'||!point)return;
+-    const horizontal=point.x-event.clientX,vertical=point.y-event.clientY;
 -    const distance=Math.abs(horizontal)>Math.abs(vertical)?horizontal:vertical;
-+    const distance= Math.abs(horizontal)>Math.abs(vertical)*1.25 ? horizontal : 0;
-     if(Math.abs(distance)>=32){
-       ignoreTapUntil.current=Date.now()+350;
-       select(index+Math.sign(distance));
-@@ -102,7 +103,7 @@ export default function StorefrontHero({products,onOrder,orderingReady}: {produc
-     }}>
-       <div className="bite-hero-copy">
-         <p className="bite-location"><MapPin size={15} aria-hidden="true"/> SA Gardens, Kala Shah Kaku</p>
+-    if(Math.abs(distance)>=32){
+-      ignoreTapUntil.current=Date.now()+350;
+-      select(index+Math.sign(distance));
+-    }
+-  }
+-
+-  return <div className="hero-carousel" aria-label="Featured menu items" aria-roledescription="carousel"
+-    onFocusCapture={event=>{if(!(event.target as HTMLElement).closest("[data-playback]"))setPlaying(false);}}
+-    onPointerEnter={event=>{if(event.pointerType==='mouse')setHovering(true);}}
+-    onPointerLeave={()=>setHovering(false)}>
+-    <div className="hero-selector" aria-label="Choose featured item"
+-      onPointerDown={event=>{if(event.pointerType==='touch')start.current={x:event.clientX,y:event.clientY};}}
+-      onClickCapture={event=>{if(Date.now()<ignoreTapUntil.current){event.preventDefault();event.stopPropagation();}}}
+-      onPointerUp={finishSwipe} onPointerCancel={()=>{start.current=null;}}>
+-      <div className="hero-choices">
+-        {slides.map((item,i)=><button key={item.id} type="button" aria-pressed={i===index} onClick={()=>select(i)}>{item.label}</button>)}
+-      </div>
+-      <div className="hero-controls">
+-        <button type="button" aria-label="Previous featured item" onClick={()=>select(index-1)}><ArrowLeft size={16}/></button>
+-        <button type="button" data-playback aria-label={playing?'Pause featured items':'Play featured items'} onClick={()=>setPlaying(!playing)}>{playing?<Pause size={15}/>:<Play size={15}/>}</button>
+-        <button type="button" aria-label="Next featured item" onClick={()=>select(index+1)}><ArrowRight size={16}/></button>
+-      </div>
+-    </div>
+-    <section className="bite-hero" data-feature={slide.id} onPointerMove={tilt} onPointerLeave={event=>{
+-      cancelAnimationFrame(frame.current);
+-      event.currentTarget.style.removeProperty('--stage-x');
+-      event.currentTarget.style.removeProperty('--stage-y');
+-    }}>
+-      <div className="bite-hero-copy">
+-        <p className="bite-location"><MapPin size={15} aria-hidden="true"/> SA Gardens, Kala Shah Kaku</p>
 -        <h1 aria-live={playing?'off':'polite'}>{slide.title} <em>{slide.accent}</em><span className="storefront-heading-location"> at {businessName} in {businessLocality}</span></h1>
-+        <h1 className="luxury-hero-title"><span><span>Every Bite,</span></span><span><span>A London Story.</span></span><span className="storefront-heading-location"> at {businessName} in {businessLocality}</span></h1><h2 className="luxury-feature-name" aria-live={playing?'off':'polite'}>{slide.title} <em>{slide.accent}</em></h2>
-         <p>{slide.description}</p>
-       </div>
-       <div className="bite-hero-actions">
-@@ -113,7 +114,7 @@ export default function StorefrontHero({products,onOrder,orderingReady}: {produc
-         <a className="bite-underlined" href="/announcements">Latest announcements</a>
-       </div>
-       <div className="bite-hero-visual">
+-        <p>{slide.description}</p>
+-      </div>
+-      <div className="bite-hero-actions">
+-        {price!==undefined&&<strong className="camden-price">{(product?.variants.length??0)>1?'From ':''}Rs {price.toLocaleString('en-PK')}</strong>}
+-        {product&&price!==undefined&&orderingReady
+-          ? <button className="button red" onClick={()=>onOrder(product)}>Order {slide.label} <ArrowRight size={18} aria-hidden="true"/></button>
+-          : <a className="button red" href="/menu">Explore menu <ArrowRight size={18} aria-hidden="true"/></a>}
+-        <a className="bite-underlined" href="/announcements">Latest announcements</a>
+-      </div>
+-      <div className="bite-hero-visual">
 -        <div className="hero-motion-layer" key={slide.id}>
-+        <div className="luxury-parallax" data-luxury-parallax><div className="hero-motion-layer" key={slide.id}>
-           <div className="camden-arrival">
-             {index===0
-               ? <div className="camden-depth"><img src={slide.image} alt={`${slide.label} at ${businessName} in ${businessLocality}`}
-@@ -129,7 +130,7 @@ export default function StorefrontHero({products,onOrder,orderingReady}: {produc
-                 : <div className="feature-stage"><span className="feature-shadow"/><span className="feature-frame"/>
-                    <img src={slide.image} alt={`${slide.label} at ${businessName} in ${businessLocality}`} width={720} height={720}/></div>}
-           </div>
+-          <div className="camden-arrival">
+-            {index===0
+-              ? <div className="camden-depth"><img src={slide.image} alt={`${slide.label} at ${businessName} in ${businessLocality}`}
+-                srcSet="/assets/hero-burger-768.webp 768w, /assets/hero-burger.webp 1536w"
+-                sizes="(max-width: 650px) 145vw, 1000px" fetchPriority="high" width={1536} height={1024}/></div>
+-              : slide.cutout
+-                ? <div className="feature-stage food-cutout">
+-                   <span className="food-light" aria-hidden="true"/>
+-                   <span className="food-orbit" aria-hidden="true"/>
+-                   <span className="food-shadow" aria-hidden="true"/>
+-                   <div className="food-float"><img src={slide.image} alt={`${slide.label} at ${businessName} in ${businessLocality}`} width={1080} height={780} decoding="async"/></div>
+-                  </div>
+-                : <div className="feature-stage"><span className="feature-shadow"/><span className="feature-frame"/>
+-                   <img src={slide.image} alt={`${slide.label} at ${businessName} in ${businessLocality}`} width={720} height={720}/></div>}
+-          </div>
 -        </div>
-+        </div></div>
-       </div>
-       {index===0&&<ul className="camden-ingredients" aria-label="Camden Peri Peri ingredients">
-         <li>Flame-grilled chicken</li><li>Crisp lettuce</li><li>Peri peri sauce</li>
+-      </div>
+-      {index===0&&<ul className="camden-ingredients" aria-label="Camden Peri Peri ingredients">
+-        <li>Flame-grilled chicken</li><li>Crisp lettuce</li><li>Peri peri sauce</li>
+-      </ul>}
+-    </section>
+-  </div>;
++import {ArrowRight} from 'lucide-react';
++import {businessLocality,businessName} from '@/lib/business';
++
++export default function StorefrontHero(){
++ return <section className="editorial-hero" aria-labelledby="editorial-hero-title">
++  <div className="editorial-hero-inner">
++   <div className="editorial-hero-copy">
++    <p className="editorial-locality">SA Gardens · Kala Shah Kaku · Muridke</p>
++    <h1 id="editorial-hero-title" className="luxury-hero-title">
++     <span><span>Every Bite,</span></span>
++     <span><span><em>A London Story.</em></span></span>
++     <span className="storefront-heading-location"> at {businessName} in {businessLocality}</span>
++    </h1>
++    <p className="editorial-subline">Smash burgers, golden crispy chicken and hot, cheesy pizzas. Your late-night favourites, made to order.</p>
++    <a className="editorial-primary" href="/menu">Explore Menu <ArrowRight size={18} aria-hidden="true"/></a>
++    <p className="editorial-hours">Open daily · 3 PM–3 AM PKT</p>
++   </div>
++   <figure className="editorial-hero-figure">
++    <div className="editorial-hero-image"><img data-luxury-parallax src="/assets/hero-burger.webp" srcSet="/assets/hero-burger-768.webp 768w, /assets/hero-burger.webp 1536w" sizes="(max-width: 760px) 100vw, 55vw" alt="Camden Peri chicken burger by London Bite" width={1536} height={1024} fetchPriority="high"/></div>
++    <figcaption><span>Camden Peri</span><span>From the London Bite kitchen</span></figcaption>
++   </figure>
++  </div>
++ </section>;
+ }
 diff --git a/app/storefront-reviews-link.tsx b/app/storefront-reviews-link.tsx
 index 903e6e2..7736f26 100644
 --- a/app/storefront-reviews-link.tsx
@@ -514,10 +818,17 @@ index 903e6e2..7736f26 100644
 + </a>;
  }
 diff --git a/app/storefront.tsx b/app/storefront.tsx
-index 28ba1f8..5282027 100644
+index 28ba1f8..f7c36ac 100644
 --- a/app/storefront.tsx
 +++ b/app/storefront.tsx
-@@ -28,6 +28,10 @@ import {businessHours,businessLocality,businessName,businessPhone,footerAddress}
+@@ -1,6 +1,5 @@
+ 'use client';
+ import {decemberRewardsPath} from '@/lib/december-rewards';
+-import FestiveBanner from "./FestiveBanner";
+ import {localPages} from '@/lib/local-pages';
+ import './drinks.css';
+ import './custom-deal.css';
+@@ -28,6 +27,10 @@ import {businessHours,businessLocality,businessName,businessPhone,footerAddress}
  import InstallApp from './install-app';
  import StorefrontReviewsLink from './storefront-reviews-link';
  import { CartMotion, MenuQuantity, sendToBag } from './cart-motion';
@@ -528,7 +839,7 @@ index 28ba1f8..5282027 100644
  import {menuSections} from '@/lib/menu-sections';
  import {availableMealOffers,hasMealMain,mealOfferPrice,regularCartSuggestions} from '@/lib/meal-addons';
  import OrderTiming from './order-timing';
-@@ -36,7 +40,15 @@ import {copyText,orderMessage,phoneLink,whatsappLink} from '@/lib/contact';
+@@ -36,7 +39,15 @@ import {copyText,orderMessage,phoneLink,whatsappLink} from '@/lib/contact';
  const FeedbackContext=createContext('');
  type OrderingSummary=Pick<Settings,'open'|'orderingEnabled'|'busy'|'eta'|'hours'>&{bookingEnabled:boolean};
  const categories=['All','Burgers','Pizza','Wraps','Chicken','Wings & Bites','Sides','Pasta & Sauces','Junior','Deals','Drinks'];
@@ -545,7 +856,29 @@ index 28ba1f8..5282027 100644
  export default function Storefront({menuOnly=false,initialCategory='All',categoryDescription,children}:{menuOnly?:boolean;initialCategory?:string;categoryDescription?:string;children?:React.ReactNode}={}){
   const [availabilityLive,setAvailabilityLive]=useState(false);
   const [ordering,setOrdering]=useState<OrderingSummary|null>(null);
-@@ -331,10 +343,12 @@ async function downloadCard(){if(!member)return;act(async()=>{
+@@ -98,7 +109,7 @@ export default function Storefront({menuOnly=false,initialCategory='All',categor
+  useEffect(()=>{if(ready){saveLocal('lb-cart',JSON.stringify(cart));saveLocal('lb-zone',zone);saveLocal('lb-favorites',JSON.stringify(favorites));}},[cart,ready,zone,favorites]);
+  useEffect(()=>{if(!flash)return;const t=setTimeout(()=>setFlash(''),3500);return()=>clearTimeout(t);},[flash]);
+  const active=isActive(member),selectedZone=settings.zones.find((z:any)=>z.name===zone),count=cart.reduce((s,c)=>s+c.quantity,0);let estimate:any=null,foodEstimate:any=null,cartError='';try{foodEstimate=calculate(cart,catalog,active,null,'pickup',settings,null,customDeal);estimate=calculate(cart,catalog,active,selectedZone,mode,settings,null,customDeal);}catch(e:any){if(cart.length)cartError=e.message;}
+- const filtered=catalog.filter(p=>(category==='All'||p.category===category)&&(!onlyFavorites||favorites.includes(p.id))&&`${p.name} ${p.subtitle} ${p.category} ${(p.choices||[]).flatMap(c=>c.options).join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()));
++ const filtered=catalog.filter(p=>! /\b(?:bbq|barbecue|barbeque)\b/i.test(p.name+' '+p.subtitle)&&(category==='All'||p.category===category)&&(!onlyFavorites||favorites.includes(p.id))&&`${p.name} ${p.subtitle} ${p.category} ${(p.choices||[]).flatMap(c=>c.options).join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const freeDeliveryGoal=mode==='delivery'&&selectedZone?.freeAt>0?Math.round(selectedZone.freeAt*100):0;
+  const freeDeliveryRemaining=freeDeliveryGoal&&foodEstimate?Math.max(0,freeDeliveryGoal-foodEstimate.food):0;
+  const recentDelivery=lastOrder?.data?.mode==='delivery'&&lastOrder.data.addressDetails&&settings.zones.some((area:any)=>area.name===lastOrder.data.zone)?lastOrder.data:null;
+@@ -309,11 +320,10 @@ async function downloadCard(){if(!member)return;act(async()=>{
+     <button className={'fav '+(saved?'saved':'')} aria-label={'Save '+product.name} aria-pressed={saved} onClick={()=>setFavorites(current=>saved?current.filter(id=>id!==product.id):[...current,product.id])}><Heart size={18} fill={saved?'currentColor':'none'}/></button>
+    </div>
+    <div className="food-info">
+-    <small>{product.category}</small>
+     <h3>{canOrder&&!options?<button className="item-details" aria-label={'Customize '+product.name} onClick={()=>openProduct(product)}>{product.name}</button>:product.name}</h3>
+     <p>{product.subtitle}</p>
+     <div className="food-bottom">
+-     {Number.isFinite(fromPrice)&&(product.regularPrice?<div className="friday-price"><del>Was {money(product.regularPrice*100)}</del><strong>Now {money(fromPrice*100)}</strong><small>Save {money((product.regularPrice-fromPrice)*100)}</small></div>:<strong>{variants.length>1&&<small>FROM </small>}{money(fromPrice*100)}</strong>)}
++     {Number.isFinite(fromPrice)&&(product.regularPrice?<div className="friday-price"><del>Was {money(product.regularPrice*100)}</del><strong>Now {money(fromPrice*100)}</strong></div>:<strong>{variants.length>1&&<small>FROM </small>}{money(fromPrice*100)}</strong>)}
+      {canOrder&&!options
+        ? <MenuQuantity id={product.id+'-quantity'} name={product.name} quantity={cart[simpleIndex]?.quantity||0}
+           onRemove={()=>changeQty(simpleIndex,-1)}
+@@ -331,11 +341,12 @@ async function downloadCard(){if(!member)return;act(async()=>{
    setOnlyFavorites(false);
    setMobileNav(false);
   }
@@ -554,13 +887,15 @@ index 28ba1f8..5282027 100644
 + useEffect(()=>{let last=false;const update=()=>{const next=window.scrollY>30;if(next!==last){last=next;setCondensed(next);}};update();window.addEventListener('scroll',update,{passive:true});return()=>window.removeEventListener('scroll',update);},[]);
 + return <FeedbackContext.Provider value={flash}><LuxuryMotion><CartMotion>
   <a className="skip-menu" href="#menu">Skip to menu</a>
-  <StorefrontReviewsLink/>
+- <StorefrontReviewsLink/>
 - <header className="site-header bite-header" onKeyDown={e=>{if(e.key==='Escape'&&mobileNav){setMobileNav(false);e.currentTarget.querySelector<HTMLButtonElement>('.mobile-toggle')?.focus();}}}>
+-  <a className="brand bite-dimensional-logo" href="/" aria-label="London Bite home"><img src="/assets/london-bite-logo.webp" alt="London Bite" width={1047} height={873}/></a>
 + <header className={'site-header bite-header luxury-header'+(condensed?' is-condensed':'')} onKeyDown={e=>{if(e.key==='Escape'&&mobileNav){setMobileNav(false);e.currentTarget.querySelector<HTMLButtonElement>('.mobile-toggle')?.focus();}}}>
-   <a className="brand bite-dimensional-logo" href="/" aria-label="London Bite home"><img src="/assets/london-bite-logo.webp" alt="London Bite" width={1047} height={873}/></a>
++  <a className="brand editorial-brand" href="/" aria-label="London Bite home"><img src="/assets/london-bite-logo.webp" alt="" width={1047} height={873}/><span>LONDON BITE</span></a>
    <nav id="store-navigation" aria-label="Main navigation" className={mobileNav?'show':''}>
     <a href="/menu">Menu</a>
-@@ -350,13 +364,17 @@ async function downloadCard(){if(!member)return;act(async()=>{
+    <a href="/menu#deals" onClick={menuOnly?()=>browseCategory('Deals'):undefined}>Deals</a>
+@@ -350,43 +361,25 @@ async function downloadCard(){if(!member)return;act(async()=>{
     <button className="cart-btn" aria-label={'Open bag, '+count+' items'} onClick={()=>setPanel('cart')}><ShoppingBag size={19}/><span>Bag</span><b key={count} className={count?'bag-count':undefined}>{count}</b></button>
     <button className="mobile-toggle icon-btn" aria-label={mobileNav?'Close navigation':'Open navigation'} aria-controls="store-navigation" aria-expanded={mobileNav} onClick={()=>setMobileNav(!mobileNav)}>{mobileNav?<X/>:<MenuIcon/>}</button>
    </div>
@@ -571,31 +906,49 @@ index 28ba1f8..5282027 100644
   </header>
   {error&&<div className="error-banner" role="alert"><span>{error} Your bag stays available.</span><button disabled={refreshing} onClick={()=>void refresh()}>{refreshing?'Reconnecting…':'Reconnect'}</button><a href={phoneLink(settings.phone)}>Call the store</a></div>}
   <main className={menuOnly?'bite-store menu-only':'bite-store bite-home'}>
-  <FestiveBanner prominent={!menuOnly}/>
-  {!menuOnly&&<StorefrontHero products={catalog} onOrder={openProduct} orderingReady={loaded}/>}
-  <section className="front-club" id="club" aria-labelledby="front-club-title">
+- <FestiveBanner prominent={!menuOnly}/>
+- {!menuOnly&&<StorefrontHero products={catalog} onOrder={openProduct} orderingReady={loaded}/>}
+- <section className="front-club" id="club" aria-labelledby="front-club-title">
 -  <span className="front-club-mark" aria-hidden="true"><CreditCard size={26}/></span>
-+  <LuxuryClub member={Boolean(member)} onJoin={openClub}/>
-   <div className="front-club-copy">
-    <h2 id="front-club-title">Bite Club</h2>
-    <p>{member?'View your membership card and rewards.':<>Join our free rewards club. Get <strong>{CLUB_SAVING}</strong> when you order direct on londonbite.com. Earn Bite Club points, too.</>}</p>
-@@ -366,13 +384,9 @@ async function downloadCard(){if(!member)return;act(async()=>{
-    <button type="button" className="button" onClick={openClub}>{member?'My Bite Club':'Join free'} <ArrowUpRight size={17} aria-hidden="true"/></button>
-   </div>
-  </section>
+-  <div className="front-club-copy">
+-   <h2 id="front-club-title">Bite Club</h2>
+-   <p>{member?'View your membership card and rewards.':<>Join our free rewards club. Get <strong>{CLUB_SAVING}</strong> when you order direct on londonbite.com. Earn Bite Club points, too.</>}</p>
+-  </div>
+-  <div className="front-club-actions">
+-   <a className="button outline" href={decemberRewardsPath}>December Rewards</a>
+-   <button type="button" className="button" onClick={openClub}>{member?'My Bite Club':'Join free'} <ArrowUpRight size={17} aria-hidden="true"/></button>
+-  </div>
+- </section>
 - <p className="section">Open 3:00 PM – 3:00 AM daily for late-night delivery across SA Gardens, Kala Shah Kaku &amp; Muridke.</p>
 - <section className="order-strip" aria-label="Delivery, pickup and kitchen status"><div className="fulfilment"><button className={mode==='delivery'?'active':''} aria-pressed={mode==='delivery'} onClick={()=>{setMode('delivery');setQuote(null);}}><Truck size={18}/>Delivery</button><button className={mode==='pickup'?'active':''} aria-pressed={mode==='pickup'} onClick={()=>{setMode('pickup');setQuote(null);}}><Store size={18}/>Pickup</button></div><label className="area-select"><MapPin size={20}/><select disabled={mode==='pickup'} value={mode==='pickup'?'':zone} onChange={e=>{setZone(e.target.value);setQuote(null);}} aria-label="Delivery area"><option value="">{mode==='pickup'?'Collect from Faisal Block':'Choose your delivery area'}</option>{settings.zones.map((z:any)=><option key={z.name}>{z.name}</option>)}</select><ChevronDown size={16}/></label><div className="delivery-time">
-+ <p className="luxury-hours">Late-night delivery across SA Gardens, Kala Shah Kaku &amp; Muridke.</p>
-+ <section className="order-strip" aria-label="Delivery, pickup and kitchen status"><div className="fulfilment"><button className={mode==='delivery'?'active':''} aria-pressed={mode==='delivery'} onClick={()=>{setMode('delivery');setQuote(null);}}><Truck size={18}/>Delivery</button><button className={mode==='pickup'?'active':''} aria-pressed={mode==='pickup'} onClick={()=>{setMode('pickup');setQuote(null);}}><Store size={18}/>Pickup</button></div><div className="delivery-time">
-   <div className="ordering-status">
+-  <div className="ordering-status">
 -   <div className="service-availability" role="status">
 -    <strong><span className="kitchen-status" data-open={acceptingOrders&&!ordering?.busy} aria-hidden="true"/>{serviceStatus}</strong>
 -    <small>{ordering?.hours??settings.hours} · Daily</small>
 -   </div>
-    {acceptingOrders&&mode==='delivery'&&!ordering?.busy&&<div className="service-estimate"><Clock size={17} aria-hidden="true"/><span><strong>{isExtendedDeliveryArea(zone)?extendedDeliveryEta:ordering?.eta}</strong><small>Estimated delivery</small></span></div>}
-    <div className="kitchen-target"><b>7–8 orders</b><small>Kitchen batch target</small></div>
-   </div>
-@@ -400,7 +414,7 @@ async function downloadCard(){if(!member)return;act(async()=>{
+-   {acceptingOrders&&mode==='delivery'&&!ordering?.busy&&<div className="service-estimate"><Clock size={17} aria-hidden="true"/><span><strong>{isExtendedDeliveryArea(zone)?extendedDeliveryEta:ordering?.eta}</strong><small>Estimated delivery</small></span></div>}
+-   <div className="kitchen-target"><b>7–8 orders</b><small>Kitchen batch target</small></div>
+-  </div>
+- {lastOrder&&<button className="order-history-shortcut" onClick={()=>loadTrack(lastOrder.id,lastOrder.token)}><Ticket size={16}/>Track order {lastOrder.id}<ArrowUpRight size={15}/></button>}
+- </div></section>
++ {!menuOnly&&<StorefrontHero/>}
++ {!menuOnly&&<StorefrontReviewsLink/>}
++ {lastOrder&&<div className="editorial-order-update"><button className="text-link" onClick={()=>loadTrack(lastOrder.id,lastOrder.token)}>Track order {lastOrder.id}<ArrowUpRight size={15}/></button></div>}
+  {!settings.orderingEnabled&&loaded&&<div className="launch-note"><ShieldCheck size={17}/>Full menu preview. Checkout opens after the store confirms delivery and membership settings.</div>}
+  {!menuOnly&&<>
+   <section className="featured section" id="home-favourites">
+-   <div className="section-heading"><h2>London Bite favourites</h2><a className="text-link" href="/menu#deals">View deals</a></div>
++   <div className="section-heading"><h2>From our kitchen</h2><a className="text-link" href="/menu#deals">View deals</a></div>
+    <div className="featured-grid">{featured.map(productCard)}</div>
+   </section>
+   <section className="bite-categories section" id="menu" aria-labelledby="bite-category-title">
+    <div className="section-heading">
+-    <h2 id="bite-category-title">Explore the menu</h2>
++    <h2 id="bite-category-title">The menu</h2>
+     <a className="text-link" href="/menu">Full menu <ArrowRight size={15} aria-hidden="true"/></a>
+    </div>
+    <p>Smash Beef Burgers, Crispy Zingers, Zingeratha Wraps, Hot Cheesy Pizzas, Spicy Broast, Peri-Peri Wings and Loaded Fries.</p>
+@@ -400,7 +393,7 @@ async function downloadCard(){if(!member)return;act(async()=>{
    </section>
  
   </>}
@@ -604,7 +957,25 @@ index 28ba1f8..5282027 100644
   const current=category===c&&!onlyFavorites;
   const section=menuSections.find(item=>item.category===c);
   if(section||c==='All'){
-@@ -437,7 +451,8 @@ async function downloadCard(){if(!member)return;act(async()=>{
+@@ -410,6 +403,17 @@ async function downloadCard(){if(!member)return;act(async()=>{
+  }
+  return <button key={c} className={current?'active':''} aria-pressed={current} onClick={()=>{setCategory(c);setOnlyFavorites(false);}}>{c}</button>;
+ })}<button className={onlyFavorites?'active':''} aria-pressed={onlyFavorites} onClick={()=>setOnlyFavorites(!onlyFavorites)}><Heart size={14}/>Saved</button></aside><div className="bite-menu-results"><div className="menu-caption"><span role="status">{filtered.length} {filtered.length===1?'bite':'bites'}{query.trim()?` matching “${query.trim()}”`:' to choose from'}{onlyFavorites?' · Saved':category!=='All'?` · ${category}`:''}</span><span>All prices in PKR · Images are illustrative</span></div>{category==="Drinks"&&<div className="drinks-intro"><div><span className="eyebrow">THE REFRESHMENT COLLECTION</span><h3>A cooler kind<br/>of <em>London.</em></h3></div><p>Cold fizz, mango refreshment and bottled water.<br/>Choose your drink and size before adding to your bag.<br/>Pack images are illustrative; listed prices are per single selected drink.</p></div>}{!filtered.length?<div className="menu-empty"><Search size={28}/><h3>{onlyFavorites?'No saved bites here yet.':'No bites found.'}</h3><p>{onlyFavorites?'Tap the heart on any menu item to save it.':'Try another name or explore the full menu.'}</p><button className="button outline" onClick={()=>{setQuery('');setCategory('All');setOnlyFavorites(false);}}>Show all bites <ArrowRight size={17}/></button></div>:<div className="menu-grid">{filtered.map(productCard)}</div>}<div className="menu-source">Prefer the full collection? <a href="/menu.pdf" target="_blank" rel="noreferrer">View our menu PDF <ExternalLink size={13}/></a><a href="/deals" target="_blank" rel="noreferrer">View deals brochure <ExternalLink size={13}/></a></div></div></div></section>}
++ <section className="front-club" id="club" aria-labelledby="front-club-title">
++  <LuxuryClub member={Boolean(member)} onJoin={openClub}/>
++  <div className="front-club-copy">
++   <h2 id="front-club-title">Bite Club</h2>
++   <p>{member?'View your membership card and rewards.':<>Join our free rewards club. Get <strong>{CLUB_SAVING}</strong> when you order direct on londonbite.com. Earn Bite Club points, too.</>}</p>
++  </div>
++  <div className="front-club-actions">
++   <a className="text-link" href={decemberRewardsPath}>December Rewards</a>
++   <button type="button" className="button" onClick={openClub}>{member?'My Bite Club':'Join free'} <ArrowUpRight size={17} aria-hidden="true"/></button>
++  </div>
++ </section>
+  {children}
+  </main>
+  <footer className="bite-footer" aria-label="London Bite contact information">
+@@ -437,7 +441,8 @@ async function downloadCard(){if(!member)return;act(async()=>{
  
   {flash&&<div className="toast" role="status">{flash}</div>}
   {selected&&<Modal className="product-sheet" title="Choose your item" close={()=>setSelected(null)}><div className="product-modal"><img className="product-photo" src={selected.image} alt={selected.name}/><span className="eyebrow">{selected.category}</span><h3>{selected.name}</h3><p>{selected.subtitle}</p>{selectedLive?.regularPrice&&<div className="friday-price"><del>Was {money(selectedLive.regularPrice*100)}</del><strong>Now {money(selectedLive.variants[variant].price*100)}</strong><small>Save {money((selectedLive.regularPrice-selectedLive.variants[variant].price)*100)}</small></div>}<small><a href="/terms#allergens" target="_blank" rel="noreferrer">Food allergy? Check before ordering</a></small>{selected.variants.length>1&&<fieldset><legend>Choose your size / portion</legend>{selected.variants.map((v,i)=><label className={'option '+(variant===i?'selected':'')} key={v.label}><input type="radio" name="variant" checked={variant===i} disabled={selectedLive?.available===false||selectedLive?.variants[i]?.available===false} onChange={()=>setVariant(i)}/>{v.label}{(selectedLive?.available===false||selectedLive?.variants[i]?.available===false)&&' · Sold Out'}<strong>{money(v.price*100)}</strong></label>)}</fieldset>}{selected.choices?.map(c=><label className="field" key={c.label}>{c.label}<select aria-label={c.label} value={choices[c.label]} onChange={e=>setChoices({...choices,[c.label]:e.target.value})}>{c.options.map(o=><option key={o}>{o}</option>)}</select></label>)}{renderMealOffer(true)}<label className="field">Special instructions <small>Optional; requests are subject to kitchen confirmation.</small><textarea maxLength={200} value={note} onChange={e=>setNote(e.target.value)} placeholder="Anything we should know?"/></label><div className="product-actions"><div className="quantity"><button aria-label="Reduce quantity" onClick={()=>setQuantity(Math.max(1,quantity-1))}><Minus size={16}/></button><strong>{quantity}</strong><button aria-label="Increase quantity" onClick={()=>setQuantity(Math.min(30,quantity+1))}><Plus size={16}/></button></div><button className="button red" disabled={!selectedAvailable} onClick={add}>{selectedAvailable?'Add to bag · '+money((selectedLive!.variants[variant].price*quantity + pendingMealTotal)*100):'Sold Out'}<Plus size={16}/></button></div></div></Modal>}
@@ -614,7 +985,7 @@ index 28ba1f8..5282027 100644
    <label className="field">Delivery area<select value={zone} onChange={event=>{setZone(event.target.value);setQuote(null);}}>
     <option value="">Choose your delivery area</option>{settings.zones.map((area:any)=><option key={area.name}>{area.name}</option>)}
    </select></label>
-@@ -445,8 +460,8 @@ async function downloadCard(){if(!member)return;act(async()=>{
+@@ -445,8 +450,8 @@ async function downloadCard(){if(!member)return;act(async()=>{
     <p role="status">{freeDeliveryRemaining===0?'Free delivery unlocked':`${money(freeDeliveryRemaining)} to free delivery`}</p>
     <progress aria-label="Free delivery progress" max={freeDeliveryGoal} value={Math.min(freeDeliveryGoal,foodEstimate.food)}/>
    </div>}
@@ -625,85 +996,19 @@ index 28ba1f8..5282027 100644
   {panel==='account'&&member&&<Modal title="My Bite Club." close={()=>setPanel('')} wide><MemberPortal member={member} balance={balance} settings={settings} catalog={managementProducts} posts={posts} onDownload={downloadCard} onOrders={loadOrders} onRedeem={(id:string)=>{selectDeal(false);setRewardId(id);setMode('pickup');void beginCheckout(id);}} onSaved={async()=>{await refresh();setFlash('Preferences saved');}} onError={setFlash} onLogout={()=>act(async()=>{let endpoint='';try{const reg=await navigator.serviceWorker?.getRegistration('/');endpoint=(await reg?.pushManager?.getSubscription())?.endpoint||'';}catch{}await api('logout',{endpoint});++refreshVersion.current;setMember(null);setBalance(0);setRewardId('');setPanel('');void refresh();})}/></Modal>}
   {panel==='checkout'&&<Modal title={quote?'Review your order':'Checkout details'} close={()=>{setFlash('');setPanel('cart');}} className="checkout-dialog"><form className="modal-body form bite-checkout" onSubmit={e=>{if(quote){e.preventDefault();return;}void review(e);}} onInvalid={()=>setFlash('Please complete the highlighted required field to continue.')}><div className="checkout-scroll" ref={checkoutScroll}><div className="checkout-account"><p className="eyebrow">{member?member.id:'GUEST CHECKOUT'} · {mode==='delivery'?'DELIVERY':'PICKUP'}</p>{!member&&!quote&&<button type="button" className="text-link" onClick={()=>{setFlash('');setAuthTab('login');setPanel('auth');}}>Already a member? Sign in</button>}</div><p className="notice">{ALLERGY_NOTICE} <a href="/terms#allergens" target="_blank" rel="noreferrer">Allergen information</a></p><details><summary>Common allergens</summary><p>Common allergens: {ALLERGENS}</p><a href="/terms#allergens" target="_blank" rel="noreferrer">Food & allergen information</a></details><ol className="checkout-progress" aria-label="Checkout progress"><li className={!quote?'current':'complete'} aria-current={!quote?'step':undefined}><b>1</b> Your details</li><li className={quote?'current':''} aria-current={quote?'step':undefined}><b>2</b> Review & send</li></ol>{rewardId&&<div className="notice">Selected reward: <strong>{settings.rewards.find((r:any)=>r.id===rewardId)?.title}</strong> · {settings.rewards.find((r:any)=>r.id===rewardId)?.points} points. <button type="button" className="text-link" onClick={()=>{setRewardId('');setQuote(null);}}>Remove reward</button></div>}{!quote?<><label className="field">Full name<input required minLength={2} maxLength={80} autoComplete="name" value={checkout.name} onChange={e=>setCheckout({...checkout,name:e.target.value})}/></label><label className="field">Mobile number<input required type="tel" autoComplete="tel" inputMode="tel" placeholder="03XX XXXXXXX or +92…" maxLength={20} value={checkout.phone} onChange={e=>setCheckout({...checkout,phone:e.target.value})}/></label><label className="field">Order type<select value={mode} onChange={e=>setMode(e.target.value)}><option value="delivery">Delivery</option><option value="pickup">Pickup</option></select></label>{mode==='delivery'&&<>{recentDelivery&&<button type="button" className="button outline" onClick={applyRecentDelivery}>Use last delivery address</button>}<label className="field">Delivery area<select required value={zone} onChange={e=>setZone(e.target.value)}><option value="">Choose your area</option>{settings.zones.map((z:any)=><option key={z.name}>{z.name}</option>)}</select></label><DeliveryAddressFields zone={zone} value={checkout.addressDetails} savedAddress={member?.address} onChange={addressDetails=>setCheckout({...checkout,addressDetails})}/><p className="delivery-quote-note">{selectedZone?`Delivery: ${money(selectedZone.fee*100)}${selectedZone.freeAt>0?` · Free when food total after discounts reaches ${money(selectedZone.freeAt*100)}`:''}${selectedZone.minimum>0?` · Minimum food order ${money(selectedZone.minimum*100)} after discounts`:''}`:'Choose a delivery area to see its charges.'}</p><label className="field">Delivery time<select value={scheduleMode||'asap'} onChange={e=>setCheckout({...checkout,scheduleMode:e.target.value})}>{acceptingOrders&&<option value="asap">As soon as possible</option>}<option value="later">Choose a delivery time</option></select></label>{scheduleMode==='later'&&<label className="field">Requested delivery (Pakistan time)<input type="datetime-local" required min={new Date(Date.now()+5*3600000+35*60000).toISOString().slice(0,16)} max={new Date(Date.now()+5*3600000+7*86400000).toISOString().slice(0,16)} value={checkout.scheduledFor||''} onChange={e=>setCheckout({...checkout,scheduledFor:e.target.value})}/><small>At least 35 minutes ahead. Our team will call to confirm your requested time.</small></label>}<div className="checkout-location"><label className="field">Google Maps link <small>Optional</small><input type="url" placeholder="https://maps.app.goo.gl/…" value={checkout.location} onChange={e=>setCheckout({...checkout,location:e.target.value})}/></label><button type="button" className="button outline" disabled={locating} onClick={useDeliveryLocation}><MapPin size={17} aria-hidden="true"/>{locating?'Locating…':'Use my current location'}</button></div></>}<label className="field">Payment method<select value={checkout.payment} onChange={e=>setCheckout({...checkout,payment:e.target.value})}>{settings.paymentMethods.map((p:string)=><option key={p}>{p}</option>)}</select></label><label className="field">Order instructions <small>Optional</small><textarea maxLength={500} value={checkout.note} onChange={e=>setCheckout({...checkout,note:e.target.value})}/></label>{!member&&<fieldset className="notice">
    <legend>Bite Club · Free membership</legend>
-@@ -454,7 +469,7 @@ async function downloadCard(){if(!member)return;act(async()=>{
+@@ -454,7 +459,7 @@ async function downloadCard(){if(!member)return;act(async()=>{
    <p>Get 10% off your next eligible food order of Rs 1,000 or more.</p>
    {joinAfterOrder&&<><label className="field">Create a password<input type="password" autoComplete="new-password" minLength={10} maxLength={128} required value={joinPassword} onChange={e=>setJoinPassword(e.target.value)}/></label><small>By joining, you accept the <a href="/terms#bite-club" target="_blank" rel="noreferrer">Bite Club terms</a> and privacy notice. Your account is created when you save this order.</small></>}
   </fieldset>}<details className="checkout-extras"><summary>Optional add-ons</summary>{renderMealOffer()}{renderCartSuggestions()}</details></>:<><div className="review-contact"><strong>{checkout.name} · {checkout.phone}</strong><p>{mode==='delivery'?checkout.address:'Collect from '+settings.address}</p>{mode==='delivery'&&<p>{zone}</p>}{quote.scheduledFor&&<p><strong>Requested delivery: {new Date(quote.scheduledFor).toLocaleString('en-GB',{timeZone:'Asia/Karachi'})} PKT</strong></p>}<button type="button" className="text-link" onClick={()=>setQuote(null)}>Edit details</button></div>{quote.lines.map((l:any,i:number)=><div className="bill-row" key={i}><span>{l.quantity} × {l.name}<small>{l.variant} · {Object.values(l.choices).join(' / ')}</small></span><strong>{money(l.total)}</strong></div>)}{quote.reward&&<p className="saving">{quote.reward.points} points reserved on submission for {quote.reward.title}.</p>}<p className="fine">Estimated points after payment and completion: {Number(quote.pendingPoints||0).toFixed(2)}</p><div className="bill"><div><span>Food subtotal</span><strong>{money(quote.subtotal)}</strong></div><div className="saving"><span>{quote.discountSource||'Discount'} ({quote.discountRate||0}%)</span><strong>−{money(quote.discount)}</strong></div><div><span>Delivery</span><strong>{money(quote.delivery)}</strong></div><div className="bill-total"><span>Total payable</span><strong>{money(quote.total)}</strong></div></div><p className="fine">Payment: {checkout.payment}. Payment remains unverified until checked by staff.</p>{checkout.payment==='Online Payment'&&<div className="online-payment"><h3>Pay online</h3><p>Transfer exactly <strong>{money(quote.total)}</strong> using one of the accounts below, then upload your screenshot. Our team will call to confirm and verify payment.</p><label className="field">Choose receiving account<select value={checkout.paymentProvider} onChange={e=>{setCheckout({...checkout,paymentProvider:e.target.value});setReceipt('');setReceiptFile(null);}}>{settings.onlineAccounts.filter((a:any)=>a.enabled).map((a:any)=><option key={a.provider}>{a.provider}</option>)}</select></label>{(()=>{const account=settings.onlineAccounts.find((a:any)=>a.provider===checkout.paymentProvider&&a.enabled);return account?<div className="bank-details"><strong>{account.provider}</strong><span>Account title: <b>{account.title}</b></span><span>Account number: <b>{account.number}</b></span><button type="button" className="text-link" onClick={()=>copyText(account.number).then(()=>setFlash('Account number copied')).catch(e=>setFlash(e.message))}>Copy account number</button>{account.iban&&<><span>IBAN: <b>{account.iban}</b></span><button type="button" className="text-link" onClick={()=>copyText(account.iban).then(()=>setFlash('IBAN copied')).catch(e=>setFlash(e.message))}>Copy IBAN</button></>}<small>Check that the recipient title matches before confirming the transfer in your payment app.</small></div>:<p className="notice">This payment account is unavailable. Choose another method.</p>})()}<label className="field">Attach payment screenshot<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>uploadReceipt(e.target.files?.[0])}/><small>{uploading?'Uploading…':receipt?'Screenshot attached: '+(receiptFile?.name||'Payment proof'):'PNG, JPEG or WebP · Maximum 5 MB'}</small></label>{receipt&&<a className="text-link" href={'/api/receipt?key='+encodeURIComponent(receipt)} target="_top">View uploaded screenshot</a>}<label className="field">Transaction / reference ID <small>Optional</small><input maxLength={100} value={checkout.paymentReference||''} onChange={e=>setCheckout({...checkout,paymentReference:e.target.value})}/></label><p className="fine">The screenshot is saved with your order. The store verifies your payment before marking the order paid.</p></div>}<p className="notice">Place your order to send it to our counter. Keep the reference so you can track confirmation.</p><label className="check"><input type="checkbox" checked={agreed} onChange={e=>setAgreed(e.target.checked)} required/>I accept the <a href="/terms" target="_blank" rel="noreferrer">order terms, refund policy and allergen information</a>, and agree to be contacted about this order.</label>{!settings.orderingEnabled&&<p className="notice">Checkout is currently awaiting store approval. Your cart is saved.</p>}</>}</div><div className="checkout-actions">{!quote?<button type="submit" className="button navy full" disabled={busy}>{busy?'Checking…':'Review & Send'}<ArrowRight size={17}/></button>:<><button type="button" className="button red full" disabled={busy||uploading||!agreed||!settings.orderingEnabled||checkout.payment==='Online Payment'&&!receipt} onClick={place}>{busy?'Saving order…':'Place website order'}<ArrowUpRight size={18}/></button>{!agreed&&<small>Accept the order terms above to place your order.</small>}</>}</div></form></Modal>}
 - {panel==='success'&&lastOrder&&<Modal title="Order saved" close={()=>setPanel('')}><div className="modal-body"><div className="success-icon"><Check/></div><h3>{lastOrder.id}</h3><p>Your order is saved and <strong>awaiting confirmation</strong>.</p><p>The counter can see your saved order. Use your reference to track it, or open WhatsApp to share the summary.</p>{joinError&&<p role="status">Your order is saved. Bite Club signup needs attention. {joinError} <button type="button" className="text-link" onClick={openClub}>Open Bite Club</button></p>}<OrderContact order={lastOrder} whatsapp={settings.whatsapp} phone={settings.phone} onMessage={setFlash}/><button className="button outline full" onClick={()=>loadTrack(lastOrder.id,lastOrder.token)}>Track My Order</button><p className="fine">Opening WhatsApp does not confirm message delivery or acceptance.</p></div></Modal>}
-+ {panel==='success'&&lastOrder&&<Modal title="Order saved" close={()=>setPanel('')}><div className="modal-body"><div className="success-icon luxury-success-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27 L22 34 L37 19"/></svg></div><h3>{lastOrder.id}</h3><p>Your order is saved and <strong>awaiting confirmation</strong>.</p><p>The counter can see your saved order. Use your reference to track it, or open WhatsApp to share the summary.</p>{joinError&&<p role="status">Your order is saved. Bite Club signup needs attention. {joinError} <button type="button" className="text-link" onClick={openClub}>Open Bite Club</button></p>}<OrderContact order={lastOrder} whatsapp={settings.whatsapp} phone={settings.phone} onMessage={setFlash}/><button className="button outline full" onClick={()=>loadTrack(lastOrder.id,lastOrder.token)}>Track My Order</button><p className="fine">Opening WhatsApp does not confirm message delivery or acceptance.</p></div></Modal>}
++ {panel==='success'&&lastOrder&&<Modal title="Order saved" close={()=>setPanel('')}><div className="modal-body"><div className="success-icon luxury-success-check"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27 L22 34 L37 19"/></svg></div><h3>{lastOrder.id}</h3><p>Your order is saved and <strong>awaiting confirmation</strong>.</p><div className="luxury-confirmed-summary" aria-label="Order summary">{lastOrder.data?.lines?.map((line:any,i:number)=><div key={i}><span>{line.quantity} × {line.name}</span><strong>{money(line.total)}</strong></div>)}{Number.isFinite(lastOrder.data?.total)&&<div><span>Total payable</span><strong>{money(lastOrder.data.total)}</strong></div>}</div><p>The counter can see your saved order. Use your reference to track it, or open WhatsApp to share the summary.</p>{joinError&&<p role="status">Your order is saved. Bite Club signup needs attention. {joinError} <button type="button" className="text-link" onClick={openClub}>Open Bite Club</button></p>}<OrderContact order={lastOrder} whatsapp={settings.whatsapp} phone={settings.phone} onMessage={setFlash}/><button className="button outline full" onClick={()=>loadTrack(lastOrder.id,lastOrder.token)}>Track My Order</button><p className="fine">Opening WhatsApp does not confirm message delivery or acceptance.</p></div></Modal>}
   {panel==='orders'&&<Modal title="Your order stories." close={()=>setPanel(member?'account':'')}><div className="modal-body">{!member&&<><p>Orders saved on this device. Keep your private tracking link to open an order on another device.</p>{[...recentOrders,...(lastOrder&&!recentOrders.some(x=>x.id===lastOrder.id)?[lastOrder]:[])].map(o=><article className="order-history" key={o.id}><strong>{o.id}</strong><button className="button outline full" onClick={()=>loadTrack(o.id,o.token)}>Track My Order</button></article>)}</>}{!orders.length?<div className="empty"><ShoppingBag/><h3>{member?'Your first story starts with a bite.':'Members can also sign in to view their account order history.'}</h3></div>:orders.map(o=><article className="order-history" key={o.id}><div><strong>{o.id}</strong><span className="status">{o.status}</span></div><p>{new Date(o.created).toLocaleString('en-GB')} · {money(o.data.total)}</p><p>{o.data.lines.map((l:any)=>l.quantity+' × '+l.name).join(', ')}</p><div><button className="text-link" onClick={()=>loadTrack(o.id,o.token)}>View order</button><button className="text-link" onClick={()=>{const valid=o.data.lines.filter((l:any)=>catalog.some(p=>p.id===l.productId&&p.available!==false));setCart(valid.map((l:any)=>({productId:l.productId,variant:Math.max(0,catalog.find(p=>p.id===l.productId)!.variants.findIndex(v=>v.label===l.variant)),quantity:l.quantity,choices:l.choices,note:l.note})));setPanel('cart');setFlash('Added available items. Current prices and choices apply.');}}>Order again <ArrowRight size={15}/></button></div></article>)}</div></Modal>}
   {panel==='track'&&tracking&&<Modal title="Your order." close={()=>setPanel('')}><div className="modal-body">
    <span className="status" aria-live="polite">{tracking.status==='Ready'&&tracking.data.mode==='pickup'?'Ready for pickup':tracking.status}</span><h3>{tracking.id}</h3>
-@@ -471,5 +486,5 @@ async function downloadCard(){if(!member)return;act(async()=>{
+@@ -471,5 +476,5 @@ async function downloadCard(){if(!member)return;act(async()=>{
   </div></Modal>}
   {(panel==='terms'||panel==='privacy')&&<Modal title={panel==='terms'?'The little details.':'Your privacy matters.'} close={()=>setPanel('')}><div className="modal-body policy">{panel==='terms'?<><h3>Bite Club</h3><p>{settings.terms}</p><h3>London Bite orders & food information</h3><p>Read our <a href="/terms" target="_blank" rel="noreferrer">order, replacement and refund policy</a>.</p><p>{ALLERGY_NOTICE}</p><p><a href="/terms#allergens" target="_blank" rel="noreferrer">Allergens and kitchen hygiene</a></p></>:<><p>We store the contact details, delivery address, membership details and orders you provide to fulfil orders and manage Bite Club. Passwords are securely hashed.</p><p>When you tap Send in WhatsApp, your order and contact details are shared through WhatsApp. Marketing permission is optional and can be changed in your account.</p><p>Your bag, favourites and latest order reference are stored on this device. Membership and order records are stored on our server. On a shared device, log out after use.</p><p>Contact {settings.phone} to request help with access, corrections or deletion. Order records may need to be retained for legitimate operational purposes.</p></>}<a className="text-link" href={phoneLink(settings.phone)} target="_top">Questions? Call 0326-4011501</a></div></Modal>}
   {panel==='admin'&&<Modal title="London Bite management." close={()=>setPanel('')} wide><Suspense fallback={<div className="modal-body">Opening management…</div>}><Admin owner={owner} setup={setup} settings={settings} catalog={managementProducts} posts={posts} refresh={refresh} onError={setFlash}/></Suspense></Modal>}
 - </CartMotion></FeedbackContext.Provider>;
 + </CartMotion></LuxuryMotion></FeedbackContext.Provider>;
  }
-diff --git a/package.json b/package.json
-index fd113a7..15a3409 100644
---- a/package.json
-+++ b/package.json
-@@ -26,6 +26,7 @@
-     "framer-motion": "^14.14.0",
-     "gsap": "^3.15.1",
-     "input-otp": "^1.4.2",
-+    "lenis": "1.3.17",
-     "lucide-react": "^1.31.0",
-     "next": "16.3.4",
-     "next-themes": "^0.4.6",
-diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
-index e2de740..d62465d 100644
---- a/pnpm-lock.yaml
-+++ b/pnpm-lock.yaml
-@@ -47,6 +47,9 @@ importers:
-       input-otp:
-         specifier: ^1.4.2
-         version: 1.4.2(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
-+      lenis:
-+        specifier: 1.3.17
-+        version: 1.3.17(react@19.2.6)
-       lucide-react:
-         specifier: ^1.31.0
-         version: 1.31.0(react@19.2.6)
-@@ -3764,6 +3767,20 @@ packages:
-     resolution: {integrity: sha512-MbjN408fEndfiQXbFQ1vnd+1NoLDsnQW41410oQBXiyXDMYH5z505juWa4KUE1LqxRC7DgOgZDbKLxHIwm27hA==}
-     engines: {node: '>=0.10'}
- 
-+  lenis@1.3.17:
-+    resolution: {integrity: sha512-k9T9rgcxne49ggJOvXCraWn5dt7u2mO+BNkhyu6yxuEnm9c092kAW5Bus5SO211zUvx7aCCEtzy9UWr0RB+oJw==}
-+    peerDependencies:
-+      '@nuxt/kit': '>=3.0.0'
-+      react: '>=17.0.0'
-+      vue: '>=3.0.0'
-+    peerDependenciesMeta:
-+      '@nuxt/kit':
-+        optional: true
-+      react:
-+        optional: true
-+      vue:
-+        optional: true
-+
-   levn@0.4.1:
-     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
-     engines: {node: '>= 0.8.0'}
-@@ -4635,6 +4652,7 @@ packages:
- 
-   tw-animate-css@1.4.0:
-     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
-+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
- 
-   type-check@0.4.0:
-     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
-@@ -8234,6 +8252,10 @@ snapshots:
-     dependencies:
-       language-subtag-registry: 0.3.23
- 
-+  lenis@1.3.17(react@19.2.6):
-+    optionalDependencies:
-+      react: 19.2.6
-+
-   levn@0.4.1:
-     dependencies:
-       prelude-ls: 1.2.1
