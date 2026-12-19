@@ -2,9 +2,10 @@
 
 import {useEffect,useRef} from 'react';
 import {Check,MapPin} from 'lucide-react';
+import type {calculate} from '@/lib/pricing';
 import {memberDiscountRate} from '@/lib/deal-policy';
 
-export function RewardProgress({estimate,active,customDeal,onJoin}:{estimate:any;active:boolean;customDeal:boolean;onJoin:()=>void}){
+export function RewardProgress({estimate,active,customDeal,onJoin}:{estimate:ReturnType<typeof calculate>|null;active:boolean;customDeal:boolean;onJoin:()=>void}){
  const total=estimate?.subtotal??0;
  const eligible=(estimate?.lines??[]).some((line:{eligible?:boolean;total:number})=>line.eligible&&line.total>0);
  const progress=Math.min(1,Math.max(0,total/100000));
@@ -24,7 +25,7 @@ export function LocationOptions({zones,zone,onSelect}:{zones:{name:string}[];zon
   {title:'SA Gardens · Phase 2',match:(name:string)=>/phase\s*2/i.test(name)},
   {title:'SA Gardens · Phase 1',match:(name:string)=>/phase\s*1/i.test(name)},
   {title:'Universities',match:(name:string)=>/\b(?:UET|GCU|hostels?)\b/i.test(name)},
-  {title:'Muridke & nearby areas',match:(_:string)=>true},
+  {title:'Muridke & nearby areas',match:()=>true},
  ];
  const remaining=[...zones];
  return <div className="luxury-location-options">{sections.map(section=>{

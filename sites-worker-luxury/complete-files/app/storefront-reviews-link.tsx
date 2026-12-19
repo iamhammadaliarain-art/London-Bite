@@ -15,7 +15,7 @@ export default function StorefrontReviewsLink(){
  useEffect(()=>{
   const controller=new AbortController();
   const timeout=window.setTimeout(()=>controller.abort(),6000);
-  try{const cache=JSON.parse(localStorage.getItem(key)||'null');if(cache&&Date.now()-cache.at<600000&&valid(cache.stats))setStats(cache.stats);}catch{}
+  queueMicrotask(()=>{if(controller.signal.aborted)return;try{const cache=JSON.parse(localStorage.getItem(key)||'null');if(cache&&Date.now()-cache.at<600000&&valid(cache.stats))setStats(cache.stats);}catch{}});
   fetch('/api/reviews?summary=1',{signal:controller.signal})
    .then(async res=>res.ok?await res.json() as {stats?:ReviewStats}:null)
    .then(result=>{if(valid(result?.stats)&&!controller.signal.aborted){setStats(result.stats);try{localStorage.setItem(key,JSON.stringify({stats:result.stats,at:Date.now()}));}catch{}}})
