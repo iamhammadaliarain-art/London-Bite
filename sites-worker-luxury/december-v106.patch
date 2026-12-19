@@ -1,0 +1,493 @@
+diff --git a/app/FestiveTheme.tsx b/app/FestiveTheme.tsx
+index ecc0e07..d74f29a 100644
+--- a/app/FestiveTheme.tsx
++++ b/app/FestiveTheme.tsx
+@@ -3,14 +3,11 @@
+ import { useEffect, useState, type CSSProperties } from 'react';
+ import { usePathname } from 'next/navigation';
+ 
+-// The campaign runs through 31 December in Pakistan, including in installed apps.
+-const christmasStart = Date.UTC(2026, 11, 1) - 5 * 60 * 60 * 1000;
+-const christmasEnd = Date.UTC(2026, 11, 26) - 5 * 60 * 60 * 1000;
+-const campaignEnd = Date.UTC(2027, 0, 1) - 5 * 60 * 60 * 1000;
++import { festiveSeason } from '@/lib/festive-season';
+ 
+-const flakes = Array.from({ length: 32 }, (_, index) => {
+-  const size = 1.3 + ((index * 7) % 13) * 0.29;
+-  const seconds = 21 - size * 2.6 + (index % 6);
++const flakes = Array.from({ length: 45 }, (_, index) => {
++  const size = 1.8 + ((index * 7) % 13) * 0.31;
++  const seconds = 23 - size * 2.2 + (index % 6);
+   return {
+     '--flake-left': `${(index * 37 + 9) % 99}%`,
+     '--flake-size': `${size.toFixed(1)}px`,
+@@ -23,7 +20,6 @@ const flakes = Array.from({ length: 32 }, (_, index) => {
+ 
+ export default function FestiveTheme() {
+   const pathname = usePathname();
+-  const luxuryStorefront = pathname === "/" || /^\/menu(?:\/|$)/.test(pathname || "");
+   const publicStorefront = Boolean(pathname && !/^\/(?:bite-link|track|management|verify)(?:\/|$)/.test(pathname));
+   const [active, setActive] = useState(false);
+ 
+@@ -35,9 +31,9 @@ export default function FestiveTheme() {
+     icon.href = '/december-2026/icon.png';
+ 
+     function updateTheme() {
+-      const now = Date.now();
++      const season = festiveSeason();
+ 
+-      if (luxuryStorefront || now < christmasStart || now >= campaignEnd) {
++      if (!season) {
+         delete root.dataset.londonBiteSeason;
+         delete root.dataset.londonBiteWinter;
+         setActive(false);
+@@ -45,8 +41,9 @@ export default function FestiveTheme() {
+         return;
+       }
+ 
+-      root.dataset.londonBiteSeason = now < christmasEnd ? 'christmas' : 'new-year';
++      root.dataset.londonBiteSeason = season;
+       if (publicStorefront) root.dataset.londonBiteWinter = 'storefront';
++      else delete root.dataset.londonBiteWinter;
+       setActive(publicStorefront);
+       if (!icon.isConnected) document.head.appendChild(icon);
+     }
+@@ -61,9 +58,9 @@ export default function FestiveTheme() {
+       delete root.dataset.londonBiteWinter;
+       icon.remove();
+     };
+-  }, [publicStorefront, luxuryStorefront]);
++  }, [publicStorefront]);
+ 
+-  return active && publicStorefront && !luxuryStorefront ? (
++  return active && publicStorefront ? (
+     <div className="lb-winter-snow" aria-hidden="true">
+       {flakes.map((style, index) => <span key={index} style={style} />)}
+     </div>
+diff --git a/app/december-2026.css b/app/december-2026.css
+index 1ad1a2c..03262c6 100644
+--- a/app/december-2026.css
++++ b/app/december-2026.css
+@@ -72,6 +72,7 @@
+ 
+   html[data-london-bite-season] img:is(
+     [src="/assets/london-bite-logo.webp"]:not([alt=""]),
++    .editorial-brand > [src="/assets/london-bite-logo.webp"],
+     [src="/assets/london-bite-track-logo-v2.jpg"],
+     [src="/london-bite-logo.jpg"],
+     [src="/london-bite-logo.png"],
+diff --git a/app/layout.tsx b/app/layout.tsx
+index 97641cd..c8250fa 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,4 +1,5 @@
+ import {installIcons} from '@/lib/install-icons';
++import {festiveSeason} from '@/lib/festive-season';
+ import FestiveTheme from "./FestiveTheme";
+ import "./december-2026.css";
+ import {siteUrl,seoTitle,seoDescription} from '@/lib/business';
+@@ -11,4 +12,4 @@ import './storefront-motion.css';
+ import './storefront-camden.css';
+ import './storefront-winter.css';
+ export const metadata:Metadata={metadataBase:new URL(siteUrl),title:seoTitle,description:seoDescription,openGraph:{type:'website',locale:'en_PK',siteName:'London Bite',title:seoTitle,description:seoDescription,url:siteUrl,images:[{url:'/assets/hero-burger.webp',alt:'London Bite burger'},{url:'/assets/london-bite-logo.webp',alt:'London Bite'}]},twitter:{card:'summary_large_image',title:seoTitle,description:seoDescription,images:['/assets/hero-burger.webp']},manifest:'/manifest.webmanifest',appleWebApp:{capable:true,title:'London Bite',statusBarStyle:'default'}};
+-export default function RootLayout({children}:{children:React.ReactNode}){const icons=installIcons();return <html lang="en"><head><link rel="icon" href={icons.favicon}/><link rel="apple-touch-icon" href={icons.apple}/></head><body className="bite-theme"><FestiveTheme/>{children}</body></html>}
++export default function RootLayout({children}:{children:React.ReactNode}){const icons=installIcons();return <html lang="en" data-london-bite-season={festiveSeason()} suppressHydrationWarning><head><link rel="icon" href={icons.favicon}/><link rel="apple-touch-icon" href={icons.apple}/></head><body className="bite-theme"><FestiveTheme/>{children}</body></html>}
+diff --git a/app/luxury-experience.css b/app/luxury-experience.css
+index 992a817..53d580f 100644
+--- a/app/luxury-experience.css
++++ b/app/luxury-experience.css
+@@ -292,3 +292,161 @@
+ .bite-theme .bite-store .menu-section .section-heading{text-align:left;justify-content:space-between}
+ .bite-theme .bite-store .menu-section .section-heading>div:first-child{text-align:left;margin:0}
+ @media(max-width:760px){.bite-theme .sticky-cart{transform:none!important;margin:0;max-width:none;min-width:0}.bite-theme .bite-store .menu-section .section-heading{align-items:stretch}}
++
++/* Landscape, independently scrollable pairing cards for the bag and checkout. */
++.bite-theme .luxury-pairings {
++  min-width: 0;
++  max-width: 100%;
++  padding: 12px;
++  background: #f6f2ea;
++  border: 1px solid #14151817;
++  border-radius: 8px;
++}
++.bite-theme .luxury-pairings .pairing-heading {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++}
++.bite-theme .luxury-pairings h3 {
++  font-size: 16px;
++  line-height: 1.3;
++  margin: 0;
++  color: #141518;
++}
++.bite-theme .luxury-pairings .meal-offer-note {
++  margin: 6px 0 12px;
++  color: #57544d;
++  font-size: 13px;
++}
++.bite-theme .luxury-pairings .pairing-heading > button {
++  min-height: 44px;
++  padding-inline: 6px;
++  border: 0;
++  border-radius: 4px;
++  color: #88162a;
++  font-size: 13px;
++  text-decoration: underline;
++  text-underline-offset: 3px;
++}
++.bite-theme .luxury-pairings .pairing-rail {
++  display: flex;
++  gap: 10px;
++  width: 100%;
++  max-width: 100%;
++  min-width: 0;
++  padding: 0 0 8px;
++  overflow-x: auto;
++  overflow-y: hidden;
++  overscroll-behavior-x: contain;
++  scroll-snap-type: x proximity;
++  scrollbar-width: thin;
++  scrollbar-color: #c5a664 #f6f2ea;
++}
++.bite-theme .luxury-pairings .pairing-rail:focus-visible {
++  outline: 2px solid #0b2154;
++  outline-offset: 3px;
++}
++.bite-theme .luxury-pairings .pairing-card {
++  display: grid;
++  flex: 0 0 min(90%, 282px);
++  grid-template-columns: 76px minmax(0, 1fr);
++  grid-template-rows: auto 1fr;
++  align-content: start;
++  align-items: start;
++  gap: 10px;
++  min-width: 0;
++  padding: 10px;
++  background: white;
++  border: 1px solid #14151819;
++  border-radius: 7px;
++  scroll-snap-align: start;
++}
++.bite-theme .luxury-pairings .pairing-card .pairing-image {
++  width: 76px;
++  height: 76px;
++  aspect-ratio: 1;
++  border-radius: 5px;
++  background: #13151a;
++  object-fit: cover;
++}
++.bite-theme .luxury-pairings .pairing-copy {
++  display: grid;
++  gap: 4px;
++  min-width: 0;
++  color: #141518;
++}
++.bite-theme .luxury-pairings .pairing-copy strong {
++  font-size: 15px;
++  line-height: 1.25;
++  overflow-wrap: break-word;
++}
++.bite-theme .luxury-pairings .pairing-variant {
++  color: #57544d;
++  font-size: 12px;
++  line-height: 1.3;
++}
++.bite-theme .luxury-pairings .pairing-price {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 4px 8px;
++  align-items: center;
++  color: #141518;
++  font-size: 14px;
++  font-weight: 700;
++  font-variant-numeric: tabular-nums;
++}
++.bite-theme .luxury-pairings .pairing-price del {
++  color: #77736b;
++  font-size: 12px;
++  font-weight: 500;
++}
++.bite-theme .luxury-pairings .pairing-price b { color: #88162a; }
++.bite-theme .luxury-pairings .pairing-stepper,
++.bite-theme .luxury-pairings .meal-offer-buttons {
++  grid-column: 1 / -1;
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  justify-content: flex-end;
++  gap: 8px;
++  min-width: 0;
++}
++.bite-theme .luxury-pairings .meal-offer-buttons > div {
++  flex: 1 1 auto;
++  min-width: 0;
++  align-items: center;
++  justify-content: space-between;
++  flex-direction: row;
++  gap: 6px;
++}
++.bite-theme .luxury-pairings .meal-offer-buttons > div > span {
++  text-align: left;
++  color: #57544d;
++  font-size: 13px;
++  line-height: 1.3;
++}
++.bite-theme .luxury-pairings .extra-stepper {
++  flex-shrink: 0;
++  background: white;
++  color: #141518;
++  border: 1px solid #14151825;
++  border-radius: 5px;
++}
++.bite-theme .luxury-pairings .extra-stepper button {
++  color: #88162a;
++  min-width: 44px;
++  min-height: 44px;
++  border-radius: 3px;
++}
++.bite-theme .luxury-pairings .extra-stepper button:last-child:not(:disabled) {
++  background: #b8142c;
++  color: white;
++}
++.bite-theme .luxury-pairings .extra-stepper button:disabled { opacity: .42; }
++@media (max-width: 380px) {
++  .bite-theme .luxury-pairings { padding: 10px; }
++  .bite-theme .luxury-pairings .pairing-card { flex-basis: min(94%, 282px); grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
++  .bite-theme .luxury-pairings .pairing-card .pairing-image { width: 64px; height: 64px; }
++}
+diff --git a/app/storefront-winter.css b/app/storefront-winter.css
+index 37f6db3..d354491 100644
+--- a/app/storefront-winter.css
++++ b/app/storefront-winter.css
+@@ -28,50 +28,32 @@
+     background-size: 64px 8px, 64px 8px;
+   }
+ 
+-  html[data-london-bite-winter] .bite-store > .lb-festive {
++  html[data-london-bite-season] .bite-store > .lb-festive {
+     background:
+       linear-gradient(90deg, #101831 4%, #101831de 28%, #1018316b 50%, transparent 77%),
+-      var(--winter-art) 70% 60% / cover no-repeat, var(--winter-navy);
+-    border-bottom: 1px solid var(--winter-gold);
++      url('/december-2026/reindeer-london.webp') 70% 60% / cover no-repeat, #101831;
++    border-bottom: 1px solid #e8be7b;
+   }
+ 
+-  html[data-london-bite-winter] .bite-home > .lb-festive {
++  html[data-london-bite-season] .bite-home > .lb-festive {
+     min-height: clamp(15rem, 30vw, 24rem);
+   }
+ 
+   @media (min-width: 850px) {
+-    html[data-london-bite-winter] .bite-home > .lb-festive {
++    html[data-london-bite-season] .bite-home > .lb-festive {
+       background-position: center, right 61%;
+       background-size: auto, max(61%, 610px) auto;
+     }
+   }
+ 
+-  html[data-london-bite-winter] .menu-only > .lb-festive {
++  html[data-london-bite-season] .menu-only > .lb-festive {
+     min-height: clamp(5.75rem, 13vw, 9.5rem);
+   }
+ 
+-  html[data-london-bite-winter] .bite-store > .lb-festive .lb-festive-snow {
++  html[data-london-bite-season] .bite-store > .lb-festive .lb-festive-snow {
+     display: none;
+   }
+ 
+-  html[data-london-bite-winter] .front-club {
+-    border-color: #b58053;
+-    background: linear-gradient(120deg, #1a2445, #202540 55%, #3b2636);
+-  }
+-
+-  html[data-london-bite-winter] .bite-store.bite-home .featured {
+-    background: radial-gradient(ellipse at 95% 85%, #4a2943 0%, transparent 58%), #131a32;
+-    border-block: 1px solid #b78a5e;
+-  }
+-
+-  html[data-london-bite-winter] .bite-store.bite-home .bite-categories {
+-    background: linear-gradient(135deg, #fff8ee, #f3e4d9 89%);
+-  }
+-
+-  html[data-london-bite-winter] .menu-only {
+-    background: linear-gradient(160deg, #fff9ef 40%, #f3e5dc);
+-  }
+-
+   html[data-london-bite-winter] :is(.local-area-hero, .story-nav) {
+     border-bottom: 1px solid #c79b60;
+   }
+@@ -91,7 +73,7 @@
+   html[data-london-bite-winter] .lb-winter-snow {
+     position: fixed;
+     inset: 0;
+-    z-index: 29;
++    z-index: 90;
+     display: block;
+     overflow: hidden;
+     pointer-events: none;
+@@ -106,7 +88,7 @@
+     border-radius: 50%;
+     opacity: var(--flake-opacity);
+     background: radial-gradient(circle, #fff 25%, #e7f1ffb0 62%, transparent 76%);
+-    box-shadow: 0 0 1px #25416499;
++    box-shadow: 0 0 1.5px #254164b3;
+     animation: lb-winter-flurry var(--flake-speed) var(--flake-delay) linear infinite;
+   }
+ 
+@@ -122,13 +104,15 @@
+   }
+ 
+   @media (max-width: 650px) {
+-    html[data-london-bite-winter] .bite-home > .lb-festive {
+-      min-height: 15.5rem;
++    html[data-london-bite-season] .bite-home > .lb-festive {
++      min-height: auto;
++      aspect-ratio: 1.5;
+       padding-inline: 1rem;
+-      background-position: center, 66% 62%;
++      background-position: center, right center;
++      background-size: auto, cover;
+     }
+ 
+-    html[data-london-bite-winter] .bite-home > .lb-festive .lb-festive-copy p {
++    html[data-london-bite-season] .bite-home > .lb-festive .lb-festive-copy p {
+       max-width: 10ch;
+     }
+ 
+@@ -143,3 +127,34 @@
+     }
+   }
+ }
++
++/* A seasonal visual layer on the editorial storefront, without modifying pricing or checkout. */
++@media screen {
++  html[data-london-bite-season] .bite-theme .site-header.bite-header.luxury-header .editorial-brand img {
++    width: 52px;
++    height: 49px;
++  }
++  html[data-london-bite-season] .bite-theme .site-header.bite-header.luxury-header {
++    border-bottom-color: #c5a664;
++  }
++  html[data-london-bite-season] .bite-home > .lb-festive-feature .lb-festive-copy {
++    max-width: 42%;
++  }
++  html[data-london-bite-season] .bite-home > .lb-festive-feature .lb-festive-copy p {
++    font-size: clamp(2rem, 4.8vw, 4.1rem);
++    text-shadow: 0 2px 12px #10183199;
++  }
++  @media (max-width: 650px) {
++    html[data-london-bite-season] .bite-theme .site-header.bite-header.luxury-header .editorial-brand img {
++      width: 41px;
++      height: 39px;
++    }
++    html[data-london-bite-season] .bite-home > .lb-festive-feature .lb-festive-copy {
++      max-width: 46%;
++    }
++    html[data-london-bite-season] .bite-home > .lb-festive-feature .lb-festive-copy p {
++      font-size: clamp(1.6rem, 6.6vw, 2.25rem);
++      line-height: 1.08;
++    }
++  }
++}
+diff --git a/app/storefront.tsx b/app/storefront.tsx
+index 33e5195..969f6f1 100644
+--- a/app/storefront.tsx
++++ b/app/storefront.tsx
+@@ -23,6 +23,7 @@ import {readSaved,saveLocal,removeLocal} from '@/lib/browser-storage';
+ import './storefront-improvements.css';
+ import {acceptingWebsiteTime,extendedDeliveryEta,isExtendedDeliveryArea} from '@/lib/delivery-areas';
+ import StorefrontHero from './storefront-hero';
++import FestiveBanner from './FestiveBanner';
+ import {businessHours,businessLocality,businessName,businessPhone,footerAddress} from '@/lib/business';
+ import InstallApp from './install-app';
+ import StorefrontReviewsLink from './storefront-reviews-link';
+@@ -191,16 +192,16 @@ export default function Storefront({menuOnly=false,initialCategory='All',categor
+     ? [{productId: selectedLive.id, variant, quantity, choices}] : pending ? [] : cart;
+   const suggestions = customDeal ? [] : availableMealOffers(catalog, context);
+   if (!suggestions.length) return null;
+-  return <section className="meal-addons" aria-label="Make it a meal offer">
++  return <section className="meal-addons luxury-pairings" aria-label="Make it a meal offer">
+    <h3>Make it a meal</h3>
+    <p className="meal-offer-note">Special prices with a main.</p>
+-   <ul>{suggestions.map(({product, variant, price}) => {
++   <ul className="pairing-rail" data-native-scroll tabIndex={0} aria-label="Scroll through meal offers">{suggestions.map(({product, variant, price}) => {
+     const option = product.variants[variant];
+     const choice = product.choices?.[0];
+     const choices = choice ? choice.options : ['Add'];
+-    return <li key={product.id}>
+-     <img src={product.image} alt="" width={48} height={48} loading="lazy"/>
+-     <div><strong>{product.name}</strong><span><del>{money(option.price * 100)}</del> <b>{money(price * 100)}</b></span></div>
++    return <li className="pairing-card" key={product.id}>
++     <img className="pairing-image" src={product.image} alt="" width={96} height={96} loading="lazy"/>
++     <div className="pairing-copy"><strong>{product.name}</strong><span className="pairing-variant">{option.label}</span><span className="pairing-price"><del>{money(option.price * 100)}</del><b>{money(price * 100)}</b></span></div>
+      <div className="meal-offer-buttons">{choices.map(label => {
+       const item = {productId: product.id, variant, quantity: 1, mealOffer: true, choices: choice ? {[choice.label]: label} : {}};
+       return <div key={label}>{choice && <span>{label}</span>}{extraStepper(item, choice ? label : product.name, pending)}</div>;
+@@ -215,15 +216,15 @@ export default function Storefront({menuOnly=false,initialCategory='All',categor
+   if (!options.length) return null;
+   const offset = extrasOffset % options.length;
+   const suggestions = [...options.slice(offset), ...options.slice(0, offset)].slice(0, 5);
+-  return <section className="meal-addons cart-suggestions" aria-label="Recommended extras">
+-   <h3>Goes well with your order</h3>
+-   {options.length>5&&<button type="button" className="text-link" onClick={()=>setExtrasOffset(value=>value+5)}>Show more extras</button>}
+-   <ul>{suggestions.map(({product, variant}) => {
++  return <section className="meal-addons cart-suggestions luxury-pairings" aria-label="Recommended extras">
++   <div className="pairing-heading"><h3>Goes well with your order</h3>{options.length>5&&<button type="button" className="text-link" onClick={()=>setExtrasOffset(value=>value+5)}>More extras</button>}</div>
++   <p className="meal-offer-note">Swipe to browse, tap + to add.</p>
++   <ul className="pairing-rail" data-native-scroll tabIndex={0} aria-label="Scroll through recommended extras">{suggestions.map(({product, variant}) => {
+     const option = product.variants[variant];
+-    return <li key={product.id}>
+-     <img src={product.image} alt="" width={48} height={48} loading="lazy"/>
+-     <div><strong>{product.name}</strong><span>{option.label} · {money(option.price * 100)}</span></div>
+-     {extraStepper({productId:product.id,variant,quantity:1,choices:{}}, product.name, false)}
++    return <li className="pairing-card" key={product.id}>
++     <img className="pairing-image" src={product.image} alt="" width={96} height={96} loading="lazy"/>
++     <div className="pairing-copy"><strong>{product.name}</strong><span className="pairing-variant">{option.label}</span><span className="pairing-price">{money(option.price * 100)}</span></div>
++     <div className="pairing-stepper">{extraStepper({productId:product.id,variant,quantity:1,choices:{}}, product.name, false)}</div>
+     </li>;
+    })}</ul>
+   </section>;
+@@ -371,6 +372,7 @@ async function downloadCard(){if(!member)return;act(async()=>{
+  </header>
+  {error&&<div className="error-banner" role="alert"><span>{error} Your bag stays available.</span><button disabled={refreshing} onClick={()=>void refresh()}>{refreshing?'Reconnecting…':'Reconnect'}</button><a href={phoneLink(settings.phone)}>Call the store</a></div>}
+  <main className={menuOnly?'bite-store menu-only':'bite-store bite-home'}>
++ <FestiveBanner prominent={!menuOnly}/>
+  {!menuOnly&&<StorefrontHero/>}
+  {!menuOnly&&<StorefrontReviewsLink/>}
+  {lastOrder&&<div className="editorial-order-update"><button className="text-link" onClick={()=>loadTrack(lastOrder.id,lastOrder.token)}>Track order {lastOrder.id}<ArrowUpRight size={15}/></button></div>}
+diff --git a/lib/festive-season.ts b/lib/festive-season.ts
+new file mode 100644
+index 0000000..1fae041
+--- /dev/null
++++ b/lib/festive-season.ts
+@@ -0,0 +1,10 @@
++// The December campaign follows Pakistan Standard Time, not the device timezone.
++const PKT_OFFSET = 5 * 60 * 60 * 1000;
++const CHRISTMAS_START = Date.UTC(2026, 11, 1) - PKT_OFFSET;
++const CHRISTMAS_END = Date.UTC(2026, 11, 26) - PKT_OFFSET;
++const CAMPAIGN_END = Date.UTC(2027, 0, 1) - PKT_OFFSET;
++
++export function festiveSeason(now = Date.now()): 'christmas' | 'new-year' | undefined {
++  if (now < CHRISTMAS_START || now >= CAMPAIGN_END) return undefined;
++  return now < CHRISTMAS_END ? 'christmas' : 'new-year';
++}
+diff --git a/tests/festive-season.test.ts b/tests/festive-season.test.ts
+new file mode 100644
+index 0000000..64a7a2a
+--- /dev/null
++++ b/tests/festive-season.test.ts
+@@ -0,0 +1,10 @@
++import assert from 'node:assert/strict';
++import {festiveSeason} from '../lib/festive-season';
++
++assert.equal(festiveSeason(Date.parse('2026-11-30T23:59:59+05:00')), undefined);
++assert.equal(festiveSeason(Date.parse('2026-12-01T00:00:00+05:00')), 'christmas');
++assert.equal(festiveSeason(Date.parse('2026-12-25T23:59:59+05:00')), 'christmas');
++assert.equal(festiveSeason(Date.parse('2026-12-26T00:00:00+05:00')), 'new-year');
++assert.equal(festiveSeason(Date.parse('2026-12-31T23:59:59+05:00')), 'new-year');
++assert.equal(festiveSeason(Date.parse('2027-01-01T00:00:00+05:00')), undefined);
++console.log('PASS: Christmas to New Year transition and automatic campaign expiry in Pakistan time.');
