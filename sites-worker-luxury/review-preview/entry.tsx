@@ -5,6 +5,9 @@ import '../app/card-experience.css';
 import '../app/bite-design.css';
 import '../app/storefront-motion.css';
 import '../app/storefront-camden.css';
+import '../app/december-2026.css';
+import '../app/storefront-winter.css';
+import FestiveTheme from '../app/FestiveTheme';
 import Storefront from '../app/storefront';
 import {menuSections} from '../lib/menu-sections';
 
@@ -29,4 +32,5 @@ document.addEventListener('click',event=>{
   window.open('https://londonbite.com'+link.pathname+link.search+link.hash,'_blank','noopener,noreferrer');
  }
 });
-createRoot(document.getElementById('root')!).render(<><div style={{position:'relative',zIndex:1,padding:'8px 16px',font:'12px Arial,sans-serif',background:'#f6f2ea',color:'#141518',textAlign:'center',borderBottom:'1px solid #d7d3ca'}}>Design preview · menu snapshot · no orders, payments or account changes are transmitted</div><Storefront menuOnly={menuOnly} initialCategory={section?.category||'All'} categoryDescription={section?.description}/></>);
+document.addEventListener('submit',event=>{const form=event.target as HTMLFormElement;if(form.classList.contains('lb-quick-search')){event.preventDefault();const next=new URL(location.pathname,location.origin);next.searchParams.set('page','menu');next.searchParams.set('q',String(new FormData(form).get('q')||''));location.assign(next.href);}});
+createRoot(document.getElementById('root')!).render(<><FestiveTheme/><div style={{position:'relative',zIndex:1,padding:'8px 16px',font:'12px Arial,sans-serif',background:'#f6f2ea',color:'#141518',textAlign:'center',borderBottom:'1px solid #d7d3ca'}}>Design preview · menu snapshot · no orders, payments or account changes are transmitted. Confirmation is a local demonstration.</div><Storefront menuOnly={menuOnly} initialCategory={section?.category||'All'} categoryDescription={section?.description}/></>);

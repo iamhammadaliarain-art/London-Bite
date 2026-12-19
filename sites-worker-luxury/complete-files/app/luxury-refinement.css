@@ -1,0 +1,53 @@
+@font-face{font-family:"Playfair Display";src:url('/fonts/playfair-display.woff2') format('woff2');font-weight:500 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Playfair Display";src:url('/fonts/playfair-display-italic.woff2') format('woff2');font-weight:500 700;font-style:italic;font-display:swap}
+@font-face{font-family:"Plus Jakarta Sans";src:url('/fonts/plus-jakarta-sans.woff2') format('woff2');font-weight:400 800;font-display:swap}
+.bite-theme:has(.luxury-header){--lb-body:"Plus Jakarta Sans",sans-serif;--lb-display:"Playfair Display",serif;--lb-champagne:#F6F2EA;--lb-obsidian:#0B0C0F;--lb-royal:#0B2154;--lb-crimson:#B8142C;font-family:var(--lb-body);font-variant-numeric:tabular-nums}
+.bite-theme .bite-store .editorial-hero h1,.bite-theme .front-club-copy h2,.bite-theme .bite-store .section-heading :is(h1,h2),.bite-theme .bite-categories h2,.bite-theme .modal-head h2,.luxury-card-title strong{font-family:var(--lb-display);font-weight:600;letter-spacing:-.02em}
+.editorial-hero h1 em{font-family:var(--lb-display);font-weight:500}
+.bite-theme .bite-store .food-card,.bite-theme .bite-store .home-menu-collection>a{border-radius:24px;overflow:hidden}
+.bite-theme .bite-store .food-card{height:100%}
+.lb-card-reveal{min-width:0;display:flex;flex-direction:column;height:100%}
+.lb-card-reveal>.food-card{flex:1}
+.bite-theme :is(.editorial-primary,.add-btn,.button,.search,.luxury-status-pill,.luxury-location-pill,.luxury-card-flip-btn,.menu-stepper,.luxury-category-indicator,.luxury-category-bar button,.luxury-category-bar a){border-radius:9999px!important}
+.bite-theme .bite-store .luxury-category-bar{border-radius:9999px;backdrop-filter:blur(14px)}
+.bite-theme dialog.modal{border-radius:26px}
+.bite-theme .modal .option,.luxury-location-options button,.luxury-reward,.bite-theme .cart-suggestions li{border-radius:22px}
+.bite-theme .sticky-cart{border-radius:9999px}
+.lb-menu-photo{display:block;position:relative;overflow:hidden;isolation:isolate;background:#13151a;min-width:0;aspect-ratio:4/3}
+.lb-menu-photo>img{display:block;width:100%;height:100%;object-fit:cover;transition:transform 700ms cubic-bezier(.16,1,.3,1);position:relative;z-index:1}
+.lb-menu-photo:not(.is-decoded)::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 20%,#e6d9bd12 50%,transparent 80%);animation:lb-image-shimmer 1.6s linear infinite;pointer-events:none}
+@keyframes lb-image-shimmer{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.lb-menu-photo.is-decoded>img{animation:lb-image-in .3s ease both}
+@keyframes lb-image-in{from{opacity:0}to{opacity:1}}
+.lb-menu-photo.is-fallback>img{object-fit:contain;padding:15%;background:#F6F2EA}
+.lb-photo-unavailable{position:absolute;inset:0;display:grid;place-items:center;color:#F6F2EA;font-family:var(--lb-display);font-size:1rem}
+.food-image>.lb-menu-photo,.collection-photo>.lb-menu-photo{position:absolute;inset:0;aspect-ratio:auto}
+.collection-photo{position:relative}
+.bite-theme .food-image .fav{z-index:2}
+@media(hover:hover){.bite-theme .food-card:hover .lb-menu-photo>img{transform:scale(1.035)}}
+.bite-theme .product-modal>.product-photo{width:100%;aspect-ratio:16/9;height:auto;border-radius:20px;overflow:hidden}
+.bite-theme .cart-line>.cart-thumb{width:80px;aspect-ratio:1;align-self:start;border-radius:14px;flex-shrink:0}
+.bite-theme .luxury-pairings .pairing-card .lb-menu-photo{flex-shrink:0;aspect-ratio:1;border-radius:12px}
+.lb-scroll-reveal{transition:transform 700ms cubic-bezier(.16,1,.3,1),opacity 700ms cubic-bezier(.16,1,.3,1);transition-delay:var(--reveal-delay,0ms)}
+.lb-scroll-reveal[data-pending-reveal]{transform:translateY(40px) scale(.96);opacity:0}
+.lb-quick-search{display:flex;gap:12px;max-width:780px;margin:28px auto 0;padding:0 24px;align-items:center}
+.lb-home-search{display:flex;align-items:center;gap:12px;flex:1;min-width:0;background:#fff;border:1px solid #14151819;border-radius:9999px;padding:12px 18px}
+.lb-home-search input{border:0;background:transparent;width:100%;min-width:0;font:inherit;outline-offset:4px;color:#141518}
+.lb-home-search:focus-within{outline:2px solid #0B2154;outline-offset:3px}
+.lb-home-story{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center;padding:clamp(36px,6vw,80px) var(--bite-gutter);background:#F6F2EA}
+.lb-home-story h2{font:600 clamp(30px,4vw,52px)/1.12 var(--lb-display);letter-spacing:-.02em;margin:0 0 16px}
+.lb-home-story p{max-width:45ch;line-height:1.65;margin-bottom:24px}
+.lb-home-story .lb-menu-photo{border-radius:24px}
+.lb-seasonal-only{display:none!important}html[data-london-bite-season] .lb-seasonal-only{display:inline-flex!important}
+html[data-london-bite-season] .lb-evergreen-only{display:none!important}
+html[data-london-bite-season] .bite-home>.lb-festive{min-height:clamp(12.3rem,24.6vw,19.7rem)}
+html[data-london-bite-season] .menu-only>.lb-festive{min-height:clamp(4.7rem,10.6vw,7.8rem)}
+@media(max-width:760px){
+ .bite-theme .bite-store .food-card,.bite-theme .bite-store .home-menu-collection>a{border-radius:22px}
+ .bite-theme .modal:is(.bag-drawer,.product-sheet,.luxury-sheet,.checkout-dialog)[open]{border-radius:26px 26px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+ .lb-home-story{grid-template-columns:minmax(0,1fr);gap:22px;padding:36px 24px}
+ .lb-quick-search{gap:8px;padding:0 16px}.lb-quick-search>.button{padding-inline:14px;white-space:nowrap}
+ .bite-theme .cart-line>.cart-thumb{width:64px}
+}
+@media(max-width:650px){html[data-london-bite-season] .bite-home>.lb-festive{min-height:0;aspect-ratio:1.8}}
+@media(prefers-reduced-motion:reduce){.lb-scroll-reveal,.lb-scroll-reveal[data-pending-reveal]{opacity:1;transform:none;transition:none}.lb-menu-photo::after,.lb-menu-photo.is-decoded>img{animation:none!important}.lb-menu-photo>img{transition:none!important}}

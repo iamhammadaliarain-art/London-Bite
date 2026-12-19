@@ -31,9 +31,9 @@ export default function StorefrontReviewsLink(){
  },[]);
  return <a className="storefront-reviews-link luxury-review-link" href="/bite-reviews">
   <Star size={14} fill="currentColor" aria-hidden="true"/>
-  <strong>Bite Reviews</strong>
+  <strong>Google milestone · 4.9/5</strong>
   <span aria-label="101 or more Google reviews milestone"><span aria-hidden="true">{milestone}+</span> Google reviews milestone</span>
-  {stats&&<span className="luxury-reviewed-orders">{stats.average.toFixed(1)}/5 · {stats.total.toLocaleString('en-PK')} approved order reviews</span>}
+  {stats&&<span className="luxury-reviewed-orders">{stats.average.toFixed(1)}/5 · {stats.total.toLocaleString('en-PK')} approved BiteLink order reviews</span>}
   <ArrowUpRight size={14} aria-hidden="true"/>
  </a>;
 }

@@ -1,0 +1,674 @@
+{
+  "/assets/afghani-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/afghani-pizza-480w-52f15ad861b0.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/afghani-pizza-960w-a7becb551bd0.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/brixton-blaze.webp": [
+    {
+      "src": "/assets/menu-optimized/brixton-blaze-480w-8e7d4f1cbcc2.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/brixton-blaze-960w-94f43665fd77.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/camden-peri.webp": [
+    {
+      "src": "/assets/menu-optimized/camden-peri-480w-396d53618f69.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/camden-peri-960w-c9252b71a6cb.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/cheese-crust.webp": [
+    {
+      "src": "/assets/menu-optimized/cheese-crust-480w-f0c75659299c.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/cheese-crust-960w-b28fe35800a4.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/chelsea-classic.webp": [
+    {
+      "src": "/assets/menu-optimized/chelsea-classic-480w-ce919784af3c.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/chelsea-classic-960w-253164547648.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/chelsea-double.webp": [
+    {
+      "src": "/assets/menu-optimized/chelsea-double-480w-38ea129eff54.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/chelsea-double-960w-29bb177a2728.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/creamy-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/creamy-pizza-480w-03df5b89b725.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/creamy-pizza-960w-0675989cf4db.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/crown-crust-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/crown-crust-pizza-480w-3d1293b11bca.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/crown-crust-pizza-960w-c0877e9c368a.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/double-large.webp": [
+    {
+      "src": "/assets/menu-optimized/double-large-480w-f291db2ce3a2.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/double-large-960w-575e9d1d6a87.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/drinks/energy.webp": [
+    {
+      "src": "/assets/menu-optimized/energy-480w-bee52bfe90d3.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/energy-960w-0bc70d211249.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/drinks/soft-15.webp": [
+    {
+      "src": "/assets/menu-optimized/soft-15-480w-8c6a81a1d18e.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/soft-15-960w-3b1b9e2900c5.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/drinks/soft-1l.webp": [
+    {
+      "src": "/assets/menu-optimized/soft-1l-480w-8da1cb3cee71.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/soft-1l-960w-17b37c16f8f1.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/drinks/soft-500.webp": [
+    {
+      "src": "/assets/menu-optimized/soft-500-480w-3db202ecd0ce.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/soft-500-960w-d8bb4f1a6d61.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/drinks/soft-can.webp": [
+    {
+      "src": "/assets/menu-optimized/soft-can-480w-70cc95ecfa3f.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/soft-can-960w-294e916a03fb.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/drinks/soft-small.webp": [
+    {
+      "src": "/assets/menu-optimized/soft-small-480w-16b702b4757b.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/soft-small-960w-ffa1b82aacf7.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/drinks/water.webp": [
+    {
+      "src": "/assets/menu-optimized/water-480w-da276d582cef.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/water-960w-8d45567e8442.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/fajita-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/fajita-pizza-480w-8fc4d79cc0e5.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/fajita-pizza-960w-acedab69c161.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/family-feast.webp": [
+    {
+      "src": "/assets/menu-optimized/family-feast-480w-0a54365aff38.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/family-feast-960w-a40926c9d836.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/ilford-crunch.webp": [
+    {
+      "src": "/assets/menu-optimized/ilford-crunch-480w-b88f768abdf4.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/ilford-crunch-960w-52030dd0b32d.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/italian-pasta.webp": [
+    {
+      "src": "/assets/menu-optimized/italian-pasta-480w-3e4868fb0a0e.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/italian-pasta-960w-fdec169d3bc1.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/kabab-bites.webp": [
+    {
+      "src": "/assets/menu-optimized/kabab-bites-480w-0ee3a2819072.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/kabab-bites-960w-ac736d42f445.webp",
+      "width": 960,
+      "height": 641
+    }
+  ],
+  "/assets/kebab-crust.webp": [
+    {
+      "src": "/assets/menu-optimized/kebab-crust-480w-2cc2be7a2d01.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/kebab-crust-960w-de3083ba06ea.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/kebab-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/kebab-pizza-480w-809c01a34048.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/kebab-pizza-960w-c72562b3f864.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/large-combo.webp": [
+    {
+      "src": "/assets/menu-optimized/large-combo-480w-03db69f20a81.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/large-combo-960w-8084b5738260.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/launch/camden-double.webp": [
+    {
+      "src": "/assets/menu-optimized/camden-double-480w-69abd2a831e2.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/camden-double-960w-c6cd3024ec93.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/launch/chips-tenders-drink.webp": [
+    {
+      "src": "/assets/menu-optimized/chips-tenders-drink-480w-e6b34494dd61.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/chips-tenders-drink-960w-d07e3ef57a5d.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/loaded-fries.webp": [
+    {
+      "src": "/assets/menu-optimized/loaded-fries-480w-825ba5cac919.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/loaded-fries-960w-69e930482cec.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/london-double-decker.webp": [
+    {
+      "src": "/assets/menu-optimized/london-double-decker-480w-438e913025f9.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/london-double-decker-960w-9c84ee9276f9.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/london-mighty.webp": [
+    {
+      "src": "/assets/menu-optimized/london-mighty-480w-d18d481df35d.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/london-mighty-960w-0440c679297e.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/mayfair-beef.webp": [
+    {
+      "src": "/assets/menu-optimized/mayfair-beef-480w-8478755f1fee.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/mayfair-beef-960w-8120c308c5da.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/mayfair-double.webp": [
+    {
+      "src": "/assets/menu-optimized/mayfair-double-480w-6c23b3e36584.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/mayfair-double-960w-afd2c3a0be75.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/medium-pizza-duo.webp": [
+    {
+      "src": "/assets/menu-optimized/medium-pizza-duo-480w-e0c26849bd3e.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/medium-pizza-duo-960w-b8097284aa16.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/menu-originals/chicken-tenders-4pcs.jpeg": [
+    {
+      "src": "/assets/menu-optimized/chicken-tenders-4pcs-320w-128c4456ebca.webp",
+      "width": 320,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/chicken-tenders-4pcs-640w-07a57094d0b6.webp",
+      "width": 640,
+      "height": 960
+    }
+  ],
+  "/assets/menu-originals/injected-nuggets.jpeg": [
+    {
+      "src": "/assets/menu-optimized/injected-nuggets-320w-26ac3154986a.webp",
+      "width": 320,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/injected-nuggets-640w-c91726aaa09b.webp",
+      "width": 640,
+      "height": 960
+    }
+  ],
+  "/assets/menu-originals/kim-chips.webp": [
+    {
+      "src": "/assets/menu-optimized/kim-chips-480w-f59ad49c99ce.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/kim-chips-960w-468eb7675993.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/menu-originals/london-spicy-broast.jpeg": [
+    {
+      "src": "/assets/menu-optimized/london-spicy-broast-360w-5f5cdc23e257.webp",
+      "width": 360,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/london-spicy-broast-721w-7cca9a7dde83.webp",
+      "width": 721,
+      "height": 960
+    }
+  ],
+  "/assets/menu-originals/love-bites-10pcs.jpeg": [
+    {
+      "src": "/assets/menu-optimized/love-bites-10pcs-480w-02c46c9f89d0.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/love-bites-10pcs-960w-9b8368194cf8.webp",
+      "width": 960,
+      "height": 960
+    }
+  ],
+  "/assets/menu-originals/malai-botti-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/malai-botti-pizza-360w-ea25c109600e.webp",
+      "width": 360,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/malai-botti-pizza-720w-dd5024f6ec16.webp",
+      "width": 720,
+      "height": 960
+    }
+  ],
+  "/assets/menu-originals/salsa-wings.webp": [
+    {
+      "src": "/assets/menu-optimized/salsa-wings-360w-f65793eb68c1.webp",
+      "width": 360,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/salsa-wings-720w-8fa4c62c47e1.webp",
+      "width": 720,
+      "height": 960
+    }
+  ],
+  "/assets/menu-originals/soho-heat.jpeg": [
+    {
+      "src": "/assets/menu-optimized/soho-heat-360w-ab4fff91cbd1.webp",
+      "width": 360,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/soho-heat-720w-8676a5a9881f.webp",
+      "width": 720,
+      "height": 960
+    }
+  ],
+  "/assets/menu-originals/soho-melt.jpeg": [
+    {
+      "src": "/assets/menu-optimized/soho-melt-360w-8bc90b8c733d.webp",
+      "width": 360,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/soho-melt-720w-81411b2ea344.webp",
+      "width": 720,
+      "height": 960
+    }
+  ],
+  "/assets/menu-originals/tenders-and-chips.jpeg": [
+    {
+      "src": "/assets/menu-optimized/tenders-and-chips-384w-26309d8437c7.webp",
+      "width": 384,
+      "height": 480
+    },
+    {
+      "src": "/assets/menu-optimized/tenders-and-chips-769w-6c946a15e768.webp",
+      "width": 769,
+      "height": 960
+    }
+  ],
+  "/assets/mixed-burger-duo.webp": [
+    {
+      "src": "/assets/menu-optimized/mixed-burger-duo-480w-f1a8fde021ef.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/mixed-burger-duo-960w-f607f9e801ed.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/mughlai-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/mughlai-pizza-480w-220ce2377ca2.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/mughlai-pizza-960w-883380ff1a42.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/patty-burger-duo.webp": [
+    {
+      "src": "/assets/menu-optimized/patty-burger-duo-480w-e9451a248232.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/patty-burger-duo-960w-fa3a7d71f0dc.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/peri-peri-combo.webp": [
+    {
+      "src": "/assets/menu-optimized/peri-peri-combo-480w-b0676c92af4c.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/peri-peri-combo-960w-bdccb2062122.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/peri-peri-strips.webp": [
+    {
+      "src": "/assets/menu-optimized/peri-peri-strips-480w-c4f444ee12ff.webp",
+      "width": 480,
+      "height": 244
+    },
+    {
+      "src": "/assets/menu-optimized/peri-peri-strips-960w-c1c39d7c4ff6.webp",
+      "width": 960,
+      "height": 488
+    }
+  ],
+  "/assets/small-pizza-duo.webp": [
+    {
+      "src": "/assets/menu-optimized/small-pizza-duo-480w-ae8c29824c0b.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/small-pizza-duo-960w-c747a9272616.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/spring-roll.webp": [
+    {
+      "src": "/assets/menu-optimized/spring-roll-480w-db6828c91533.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/spring-roll-960w-a0c690dcc596.webp",
+      "width": 960,
+      "height": 641
+    }
+  ],
+  "/assets/super-supreme-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/super-supreme-pizza-480w-1c2b94904d9b.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/super-supreme-pizza-960w-cbb22e70fcb4.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/supreme-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/supreme-pizza-480w-25f4ef01495f.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/supreme-pizza-960w-bd6f7f2acd82.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/the-junior-bite.webp": [
+    {
+      "src": "/assets/menu-optimized/the-junior-bite-480w-0fce250851b7.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/the-junior-bite-960w-e4af5f9776d2.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/tikka-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/tikka-pizza-480w-8f830e1524e4.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/tikka-pizza-960w-3dd97910d813.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/veggie-lover-pizza.webp": [
+    {
+      "src": "/assets/menu-optimized/veggie-lover-pizza-480w-52bc92b88bd4.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/veggie-lover-pizza-960w-afb8753a7b0e.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/wembley-kebab.webp": [
+    {
+      "src": "/assets/menu-optimized/wembley-kebab-480w-3b4c5e1e7ccc.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/wembley-kebab-960w-8b1e6ed24557.webp",
+      "width": 960,
+      "height": 640
+    }
+  ],
+  "/assets/zinger-squad.webp": [
+    {
+      "src": "/assets/menu-optimized/zinger-squad-480w-d7a38e9f284f.webp",
+      "width": 480,
+      "height": 320
+    },
+    {
+      "src": "/assets/menu-optimized/zinger-squad-960w-4d9438f01d0a.webp",
+      "width": 960,
+      "height": 640
+    }
+  ]
+}

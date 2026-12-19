@@ -18,8 +18,7 @@ export default function StorefrontHero(){
     <p className="editorial-hours">Open daily · 3 PM–3 AM PKT</p>
    </div>
    <figure className="editorial-hero-figure">
-    <div className="editorial-hero-image"><img data-luxury-parallax src="/assets/hero-burger.webp" srcSet="/assets/hero-burger-768.webp 768w, /assets/hero-burger.webp 1536w" sizes="(max-width: 760px) 100vw, 55vw" alt="Camden Peri chicken burger by London Bite" width={1536} height={1024} fetchPriority="high"/></div>
-    <figcaption><span>Camden Peri</span><span>From the London Bite kitchen</span></figcaption>
+    <div className="editorial-hero-image"><img data-luxury-parallax src="/assets/hero-burger.webp" srcSet="/assets/hero-burger-768.webp 768w, /assets/hero-burger.webp 1536w" sizes="(max-width: 760px) 100vw, 66vw" alt="Camden Peri chicken burger by London Bite" width={1536} height={1024} fetchPriority="high" loading="eager" decoding="async" onError={event=>{const image=event.currentTarget;if(image.dataset.fallback){image.style.visibility='hidden';return;}image.dataset.fallback='1';image.removeAttribute('srcset');image.src='/assets/london-bite-logo.webp';image.style.objectFit='contain';}}/></div>
    </figure>
   </div>
  </section>;

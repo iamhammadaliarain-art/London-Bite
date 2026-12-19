@@ -10,6 +10,7 @@ const ordering=()=>({open:acceptingWebsiteTime(Date.now()),orderingEnabled:true,
 export async function api(action:string,data?:any):Promise<any>{
  if(action==='store'||action==='menu')return {products,settings,availabilityLive:false,ordering:ordering(),member:null,points:0,admin:false,setupAvailable:false,posts:[]};
  if(action==='checkOrderRefs')return {refs:[]};
+ if(action==='order'){const zone=settings.zones.find(item=>item.name===data.zone);const quote=calculate(data.cart,products,false,zone,data.mode,settings,null,data.customDeal);return {order:{id:'PREVIEW-ONLY',token:'local-demo',data:{...quote,mode:data.mode,zone:data.zone,receipt:''}}};}
  if(action==='quote'){
   const zone=settings.zones.find(item=>item.name===data.zone);
   return {quote:{...calculate(data.cart,products,false,zone,data.mode,settings,null,data.customDeal),scheduledFor:data.scheduledFor||null}};

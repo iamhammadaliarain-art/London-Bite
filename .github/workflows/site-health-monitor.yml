@@ -1,0 +1,18 @@
+name: London Bite site and menu image health
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: london-bite-health
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check pages, menu API and sampled images
+        run: python3 scripts/site-health-monitor.py
