@@ -19,12 +19,13 @@ jobs:
       - name: Check public pages and iPOS entry without a login
         run: |
           python3 - <<'PY'
-          import time, ssl, http.client, urllib.parse
+          import json, re, time, ssl, http.client, urllib.parse
           from datetime import datetime
           from zoneinfo import ZoneInfo
           print(datetime.now(ZoneInfo("Asia/Karachi")).isoformat())
           site = "londonbite.com"
           pos = "ipos." + site
+          pages = ["ipos","/","/menu","/track","/manifest.webmanifest","/api/store"]
           def check(host, path):
               for hop in range(4):
                   conn = http.client.HTTPSConnection(host, timeout=9, context=ssl.create_default_context())
@@ -48,17 +49,34 @@ jobs:
                           continue
                       if res.status != 200:
                           raise ValueError("HTTP " + str(res.status))
+                      if host == site and path in ("/api/store","/manifest.webmanifest"):
+                          data = json.loads(res.read(4194304))
+                          if not data:
+                              raise ValueError("Empty JSON")
+                          if path == "/manifest.webmanifest":
+                              target = urllib.parse.urlsplit(urllib.parse.urljoin("https://" + site + path, data.get("start_url") or "/"))
+                              if target.hostname != site or target.scheme != "https":
+                                  raise ValueError("Unexpected launch URL")
+                              if target.path not in pages:
+                                  pages.append(target.path)
+                              return "Manifest OK; launch " + target.path[:80]
+                          return "Non-empty store JSON OK"
                       if "text/html" not in res.getheader("Content-Type","").lower():
                           raise ValueError("Expected HTML")
                       html = res.read(131072).lower()
                       if b"<html" not in html or (host == site and b"london bite" not in html):
                           raise ValueError("Missing expected page content")
+                      if host == site and re.search(rb"""href=["'](?:https://londonbite[.]com)?/order(?:["'?#])""", html) and "/order" not in pages:
+                          pages.append("/order")
                       return "HTTPS page OK" if host == site else "iPOS entry only"
                   finally:
                       conn.close()
               raise ValueError("Redirect loop")
           failures = 0
-          for host, path in [(site,"/"),(site,"/menu"),(site,"/order"),(site,"/track"),(pos,"/")]:
+          for path in pages:
+              host = pos if path == "ipos" else site
+              if host == pos:
+                  path = "/"
               for attempt in range(2):
                   try:
                       print(host + path, check(host,path))
