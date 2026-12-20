@@ -1,0 +1,74 @@
+name: London Bite availability
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/lb-availability.yml']
+  schedule:
+    - cron: '17,47 * * * *'
+    - cron: '0 9,12,15,18,21 * * *'
+permissions: {}
+concurrency:
+  group: lb-availability
+  cancel-in-progress: false
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check public pages and iPOS entry without a login
+        run: |
+          python3 - <<'PY'
+          import time, ssl, http.client, urllib.parse
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          print(datetime.now(ZoneInfo("Asia/Karachi")).isoformat())
+          site = "londonbite.com"
+          pos = "ipos." + site
+          def check(host, path):
+              for hop in range(4):
+                  conn = http.client.HTTPSConnection(host, timeout=9, context=ssl.create_default_context())
+                  try:
+                      conn.request("GET", path, headers={"User-Agent":"LondonBiteAvailability/1.0"})
+                      res = conn.getresponse()
+                      if res.status in (301,302,303,307,308):
+                          location = res.getheader("Location")
+                          if not location:
+                              raise ValueError("Missing redirect target")
+                          url = urllib.parse.urlsplit(urllib.parse.urljoin("https://" + host + path, location))
+                          if url.scheme != "https":
+                              raise ValueError("Insecure redirect")
+                          if host == pos and url.hostname in ("auth.openai.com","chatgpt.com"):
+                              return "Authentication redirect only"
+                          if url.hostname != host:
+                              raise ValueError("Unexpected redirect")
+                          path = url.path or "/"
+                          if url.query:
+                              path += "?" + url.query
+                          continue
+                      if res.status != 200:
+                          raise ValueError("HTTP " + str(res.status))
+                      if "text/html" not in res.getheader("Content-Type","").lower():
+                          raise ValueError("Expected HTML")
+                      html = res.read(131072).lower()
+                      if b"<html" not in html or (host == site and b"london bite" not in html):
+                          raise ValueError("Missing expected page content")
+                      return "HTTPS page OK" if host == site else "iPOS entry only"
+                  finally:
+                      conn.close()
+              raise ValueError("Redirect loop")
+          failures = 0
+          for host, path in [(site,"/"),(site,"/menu"),(site,"/order"),(site,"/track"),(pos,"/")]:
+              for attempt in range(2):
+                  try:
+                      print(host + path, check(host,path))
+                      break
+                  except Exception as error:
+                      reason = str(error) if type(error) is ValueError else type(error).__name__
+                      if attempt == 0:
+                          time.sleep(5)
+                      else:
+                          print("::error::" + host + path + " failed twice: " + reason)
+                          failures += 1
+          raise SystemExit(bool(failures))
+          PY
