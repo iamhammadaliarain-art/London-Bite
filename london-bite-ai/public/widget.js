@@ -47,12 +47,12 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
   const msg=value.trim();if(!msg||msg.length>MAX_MESSAGE||busy)return;busy=true;field.value='';bubble(msg,'user');const pending=bubble('…','bot');$('.send').disabled=true;shadow.querySelectorAll('.chip').forEach(b=>b.disabled=true);
   const lang=language(msg);
   try{
-   let answer=localReply(msg,null,lang);
+   let answer=localReply(msg,null,lang);if(answer)pending.dataset.mode='local';
    if(!answer){
     // Read the same public menu as the storefront; never use cached member data.
     let menu=null;try{const r=await fetch(MENU_URL,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(6000)});if(r.ok)menu=sanitizeMenu(await r.json());}catch{}
-    answer=localReply(msg,menu,lang);
-    if(!answer&&menu){const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({message:msg}),signal:AbortSignal.timeout(15000)});if(r.ok){const x=await r.json();if(typeof x.reply==='string')answer=x.reply;}}
+    answer=localReply(msg,menu,lang);if(answer)pending.dataset.mode='local';
+    if(!answer&&menu){const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({message:msg}),signal:AbortSignal.timeout(15000)});if(r.ok){const x=await r.json();if(typeof x.reply==='string'){answer=x.reply;pending.dataset.mode=String(x.mode||'unknown');if(typeof x.stage==='string')pending.dataset.stage=x.stage;}}}
    }
    pending.textContent=answer||fallback(lang);
   }catch{pending.textContent=fallback(lang)}finally{busy=false;$('.send').disabled=false;shadow.querySelectorAll('.chip').forEach(b=>b.disabled=false);history.scrollTop=history.scrollHeight;}
