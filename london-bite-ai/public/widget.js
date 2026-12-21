@@ -1,7 +1,7 @@
 import {SITE,WA,MENU_URL,MAX_MESSAGE,language,localReply,fallback,sanitizeMenu} from './core.mjs';
 const ENDPOINT='https://london-bite-ai.iam-hammadaliarain.workers.dev/chat';
 const allowed=location.hostname==='londonbite.com'||location.hostname==='www.londonbite.com'||location.hostname==='app.londonbite.com';
-const excluded=/^\/(management|ipos|staff|employee|rider|kitchen|api|track|verify|checkout|order-confirmation)(\/|$)/i.test(location.pathname)||new URLSearchParams(location.search).has('management');
+const excluded=!['/','/menu','/deals','/bite-club','/app','/about','/announcements'].includes(location.pathname.replace(/\/$/,'')||'/')||['management','admin','checkout'].some(k=>new URLSearchParams(location.search).has(k));
 if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
  const el=document.createElement('lb-ai-chat');document.body.append(el);const shadow=el.attachShadow({mode:'open'});
  shadow.innerHTML=`<style>

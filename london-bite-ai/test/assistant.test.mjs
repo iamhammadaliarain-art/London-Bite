@@ -9,3 +9,10 @@ test('no tokens for quick tasks',()=>{assert.match(localReply('Timings & Locatio
 test('language, topic and safety',()=>{assert.equal(language('Zinger kitne ka hai'),'roman');assert.equal(language('قیمت کیا ہے'),'ur');assert.match(localReply('BBQ wrap price',menu),/do not serve/);assert.match(localReply('write python coding'),/only/)});
 test('recommendation cannot invent ID or recommend sold-out items',()=>{const items=shortlist(menu,'recommend burger');assert.ok(!items.some(p=>p.id==='sold'||p.id==='bbq'));assert.equal(recommendationReply(['bogus'],items,'en'),fallback('en'));assert.match(recommendationReply(['zinger'],items,'en'),/399/)});
 test('worker fast path and origin blocking',async()=>{const make=(origin,message)=>new Request('https://worker.test/chat',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({message})});const r=await worker.fetch(make('https://londonbite.com','Timings'),{});assert.equal((await r.json()).mode,'local');assert.equal((await worker.fetch(make('https://evil.test','Timings'),{})).status,403)});
+test('quota denial never invokes AI; model output only uses validated IDs',async()=>{
+ const saved=globalThis.fetch;globalThis.fetch=async()=>Response.json({availabilityLive:true,products:[product('zinger','Ilford Crunch','Zinger Burger','Burgers',399)]});
+ const make=()=>new Request('https://worker.test/chat',{method:'POST',headers:{Origin:'https://londonbite.com','Content-Type':'application/json','CF-Connecting-IP':'198.51.100.1'},body:JSON.stringify({message:'Recommend a burger'})});
+ let calls=0,permit=false;
+ const env={SYSTEM_PROMPT:'restaurant rules',AI_ENABLED:'true',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>Response.json({allowed:permit})})},AI:{run:async(model,params)=>{calls++;assert.equal(params.max_tokens,160);return {response:'{"ids":["zinger"]}'}}}};
+ try{let r=await worker.fetch(make(),env);assert.equal((await r.json()).mode,'fallback');assert.equal(calls,0);permit=true;r=await worker.fetch(make(),env);const v=await r.json();assert.equal(v.mode,'ai');assert.match(v.reply,/399/);assert.equal(calls,1);}finally{globalThis.fetch=saved;}
+});

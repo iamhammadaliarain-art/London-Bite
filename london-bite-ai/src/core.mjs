@@ -39,6 +39,7 @@ export function localReply(message,menu=null,lang=language(message)){
  if(is(/\b(whats ?app|phone|number|contact|call|how to order|order on website)\b|واٹس|فون|نمبر|رابطہ|آرڈر کیسے/u))return order(lang);
  if(is(/\b(bite club|biteclub|points|reward|rewards|membership|discount|loyalty)\b|پوائنٹس|رکنیت|ڈسکاؤنٹ/u))return tr(lang,'Bite Club membership, current benefits and rewards are on londonbite.com. Check the website for the latest eligible offers.','Bite Club membership, faide aur rewards londonbite.com par dekhein. Latest eligible offers website par hain.','بائٹ کلب کی رکنیت، فوائد اور انعامات londonbite.com پر دیکھیں۔ موجودہ اہل آفرز ویب سائٹ پر ہیں۔');
  if(/^(hi|hello|hey|salam|assalamualaikum|assalam o alaikum|سلام|السلام علیکم)$/u.test(q))return tr(lang,'Welcome to London Bite! What would you like to order today?','London Bite mein khush aamdeed! Aaj aap kya order karna chahenge?','لندن بائٹ میں خوش آمدید! آج آپ کیا آرڈر کرنا چاہیں گے؟');
+ if(is(/\b(delivery charges?|delivery fee|delivery time|eta|how long|kitni der|charges|allerg|allergy)\b|ڈیلیوری چارج|کتنی دیر|الرجی/u))return fallback(lang);
  if(!menu)return null;
  if(is(/^(today s deals|todays deals|today deals|deals|aaj ki deals|آج کی ڈیلز|ڈیلز|offers)$/u)){
   const deals=menu.filter(p=>normalize(p.category)==='deals'&&eligible(p)).slice(0,3);
@@ -48,7 +49,7 @@ export function localReply(message,menu=null,lang=language(message)){
  // Whole-word names and exact alternate names; longest match wins, ambiguous size/name stays explicit.
  const padded=' '+q+' ';
  const matches=menu.flatMap(p=>{
-  const aliases=[p.name,p.id,p.subtitle,...(normalize(p.subtitle)==='zinger burger'?['zinger']:[]),...(normalize(p.subtitle)==='mighty burger'?['mighty zinger','mighty']:[])].map(normalize).filter(a=>a.length>=4&&a.split(' ').length<=5);
+  const aliases=[p.name,p.id,p.subtitle,...(normalize(p.subtitle)==='zinger burger'?['zinger','mild zinger','zinger mild']:[]),...(normalize(p.subtitle)==='zinger spicy burger'?['spicy zinger','zinger spicy']:[]),...(normalize(p.subtitle)==='mighty burger'?['mighty zinger','mighty']:[])].map(normalize).filter(a=>a.length>=4&&a.split(' ').length<=5);
   const scores=aliases.filter(a=>padded.includes(' '+a+' ')).map(a=>a.length);
   return scores.length?[{p,score:Math.max(...scores)}]:[];
  }).sort((a,b)=>b.score-a.score);
