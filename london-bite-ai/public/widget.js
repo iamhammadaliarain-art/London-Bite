@@ -1,4 +1,4 @@
-import {SITE,WA,MENU_URL,INFO_URL,MAX_MESSAGE,language,localReply,fallback,sanitizeMenu,sanitizeInfo,dataNeeded,intentOf,tr,quickChoices,resolveFollowup,FEEDBACK_TOPICS} from './core.mjs?v=4';
+import {SITE,WA,MENU_URL,INFO_URL,MAX_MESSAGE,language,localReply,fallback,sanitizeMenu,sanitizeInfo,dataNeeded,intentOf,tr,quickChoices,resolveFollowup,FEEDBACK_TOPICS,groundedRecommendation} from './core.mjs?v=4.1';
 const ENDPOINT='https://london-bite-ai.iam-hammadaliarain.workers.dev/chat';
 const allowed=['londonbite.com','www.londonbite.com','app.londonbite.com'].includes(location.hostname);
 const path=location.pathname.replace(/\/$/,'')||'/';
@@ -136,8 +136,8 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
   busy=true;const pending=bubble('Thinking…','bot');pending.setAttribute('aria-busy','true');const dots=document.createElement('span');dots.className='dots';dots.innerHTML='<i></i><i></i><i></i>';pending.querySelector('.body').append(dots);$('.send').disabled=true;$('.new-chat').disabled=true;shadow.querySelectorAll('[data-question]').forEach(b=>b.disabled=true);
   const effective=resolveFollowup(msg,lastFood),lang=effective!==msg?lastLanguage:language(msg);
   const intent=intentOf(effective);if(intent==='privacy'){lastFood='';lastLanguage='en';}
-  else if(['product','product_detail','recommend','preferences','budget','flavour','economical','group'].includes(intent)){lastFood=effective;lastLanguage=lang;}
-  else if(!['acknowledge','thanks','smalltalk','closing'].includes(intent)){lastFood='';lastLanguage=lang;}
+  else if(['product','product_detail','recommend','preferences','budget','flavour','economical','group','deals'].includes(intent)){lastFood=effective;lastLanguage=lang;}
+  else if(!['acknowledge','thanks','smalltalk','closing','wellbeing','personal_chat','empathy','friendly_chat','ai_personal'].includes(intent)){lastFood='';lastLanguage=lang;}
   try{
    let answer=localReply(effective,null,lang),menu=null,choices=[];if(answer)pending.dataset.mode='local';
    if(!answer){
@@ -145,11 +145,12 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
     if(need==='info'){const info=await fetchPublic(INFO_URL,sanitizeInfo);answer=localReply(effective,null,lang,info);if(answer)pending.dataset.mode='local';}
     else if(need==='menu'){menu=await fetchPublic(MENU_URL,sanitizeMenu);answer=localReply(effective,menu,lang);if(answer)pending.dataset.mode='local';}
     if(!answer&&need!=='none'&&navigator.onLine!==false){
-     const x=await askWorker(effective);if(typeof x?.reply==='string'){answer=x.reply;pending.dataset.mode=String(x.mode||'unknown');if(typeof x.stage==='string')pending.dataset.stage=x.stage;if(Array.isArray(x.choices))choices=x.choices;}
+     let x;try{x=await askWorker(effective)}catch{}if(typeof x?.reply==='string'){answer=x.reply;pending.dataset.mode=String(x.mode||'unknown');if(typeof x.stage==='string')pending.dataset.stage=x.stage;if(Array.isArray(x.choices))choices=x.choices;}
     }
    }
+   if(!answer&&menu&&intent==='recommend'){answer=groundedRecommendation(menu,effective,lang);pending.dataset.mode='local'}
    setMessage(pending,answer||fallback(lang));if(!answer){pending.dataset.mode='fallback';addFeedback(intent,lang);}
-   if(answer){const qs=choices.length?choices:quickChoices(effective,menu,answer,lang);appendChoices(qs);if(['recommend','flavour','budget','product_detail','scope'].includes(intent)||pending.dataset.mode==='fallback')addFeedback(intent,lang);}
+   if(answer){const qs=choices.length?choices:quickChoices(effective,menu,answer,lang);appendChoices(qs);if(['recommend','flavour','budget','product_detail','scope','deals','repair'].includes(intent)||pending.dataset.mode==='fallback')addFeedback(intent,lang);}
 
   }catch{setMessage(pending,fallback(lang));pending.dataset.mode='fallback';}finally{pending.removeAttribute('aria-busy');busy=false;$('.send').disabled=false;$('.new-chat').disabled=false;shadow.querySelectorAll('[data-question]').forEach(b=>b.disabled=false);scroll.scrollTop=scroll.scrollHeight;}
  }
