@@ -1,0 +1,46 @@
+name: Bite AI weekly dictionary learning
+on:
+  schedule:
+    # Tuesday 04:17 Pakistan time (Monday 23:17 UTC).
+    - cron: '17 23 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bite-ai-weekly-learning.yml']
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: bite-ai-weekly-learning
+  cancel-in-progress: false
+jobs:
+  learn:
+    if: github.repository == 'iamhammadaliarain-art/London-Bite' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Promote verified anonymous patterns from the last seven days
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const oidcURL = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+          oidcURL.searchParams.set('audience','bite-ai-weekly-learning');
+          const id = await fetch(oidcURL,{headers:{Authorization:'Bearer '+process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN},signal:AbortSignal.timeout(15000)});
+          if (!id.ok) throw Error('Unable to obtain GitHub OIDC identity');
+          const token = (await id.json()).value;
+          if (typeof token !== 'string') throw Error('Missing identity token');
+          const base='https://london-bite-ai.iam-hammadaliarain.workers.dev';
+          const health = await fetch(base+'/health',{signal:AbortSignal.timeout(15000)});
+          const version=await health.json();
+          if (!health.ok || version.status!=='ok' || version.release==='v4.0'||version.release==='v4.1') throw Error('Learning backend not yet deployed');
+          const response=await fetch(base+'/learning/weekly',{method:'POST',headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(20000)});
+          if(!response.ok)throw Error('Learning job failed: HTTP '+response.status);
+          const report=await response.json();
+          const numbers=['promoted','observed','unclassified','total'];
+          if(numbers.some(key=>!Number.isSafeInteger(report[key])||report[key]<0)||!/^\d{4}-\d{2}-\d{2}$/.test(report.windowStart)||!/^\d{4}-\d{2}-\d{2}$/.test(report.windowEnd))throw Error('Unexpected aggregate response');
+          // Only anonymous aggregate counts are public. No query contents or identity token.
+          const summary=['## Bite AI · weekly dictionary learning','Window (UTC days): '+report.windowStart+' to '+report.windowEnd,'','- Safe patterns observed: '+report.observed,'- Newly promoted: '+report.promoted,'- Total promoted dictionary entries: '+report.total,'- Unclassified signals requiring review: '+report.unclassified,'','No customer chat text, phone numbers, identity, payment data or AI inference used.'].join('\n');
+          console.log(summary);
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
+          JS
