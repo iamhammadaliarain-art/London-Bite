@@ -5,8 +5,19 @@ const DAILY_BUDGET=8000, MAX_OUTPUT=160, HOURLY=15;
 function reply(body,status=200,origin=''){
  return Response.json(body,{status,headers:{'Cache-Control':'no-store','Vary':'Origin','X-Content-Type-Options':'nosniff',...(ORIGINS.has(origin)?{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'}:{})}});
 }
+// The same published Site's canonical hosting domain is a second trusted route.
+const HOSTED_MENU='https://london-bite-club.iam-hammadaliarain.chatgpt.site/api/store?action=menu';
 async function getMenu(){
- try{const response=await fetch(MENU_URL,{headers:{Accept:'application/json'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(7000)});if(!response.ok)return null;return sanitizeMenu(await response.json());}catch{return null;}
+ for(const target of [MENU_URL,HOSTED_MENU]){
+  try{
+   const response=await fetch(target,{headers:{Accept:'application/json','Cache-Control':'no-cache'},redirect:'follow',cf:{cacheTtl:0},signal:AbortSignal.timeout(5000)});
+   if(!response.ok)continue;
+   if(response.url && ![new URL(MENU_URL).host,new URL(HOSTED_MENU).host,'www.londonbite.com'].includes(new URL(response.url).host))continue;
+   const menu=sanitizeMenu(await response.json());
+   if(menu)return menu;
+  }catch{}
+ }
+ return null;
 }
 // Reserve a conservative upper bound before inference; never refund failures. Global,
  // atomic daily budget and rolling IP window stored in one SQLite Durable Object.
