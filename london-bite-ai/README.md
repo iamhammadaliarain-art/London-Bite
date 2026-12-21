@@ -12,3 +12,6 @@ Dependency-free Worker + storefront widget. Only the live public menu is trusted
 
 ## Safety
 The native model is @cf/meta/llama-3.1-8b-instruct-fp8-fast. The model only selects IDs from available menu items; the Worker renders validated names/variants/prices. 160 output tokens; 400-character input; no chat history forwarded. SQLite Durable Object reserves a conservative estimate of neurons before each call, max 8,000 estimated neurons/day UTC and 15 attempts/IP/rolling hour. Cloudflare Free's account-wide 10,000-neuron limit is decisive; excess requests fail rather than bill. Do not switch to Paid. Cloudflare model/plan availability and real inference require deployment testing. Language detection is heuristic and mixed-language inputs may need explicit wording.
+
+### Bite AI V3
+Permanent bitten-ring mascot, first-party accessible mobile drawer, local multilingual customer support and 150 customer-question routing cases. Live public menu and availability come from the existing storefront (no duplicate price maintenance); public policies and announcements use GET /api/bite-ai-info. The server never exposes the system prompt or private records. Only food recommendations use the capped AI binding. Run npm test before deployment.
