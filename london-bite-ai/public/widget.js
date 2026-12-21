@@ -1,4 +1,5 @@
-import {SITE,WA,MENU_URL,INFO_URL,MAX_MESSAGE,language,localReply,fallback,sanitizeMenu,sanitizeInfo,dataNeeded,intentOf,tr,quickChoices,resolveFollowup,FEEDBACK_TOPICS,groundedRecommendation} from './core.mjs?v=4.1';
+import {SITE,WA,MENU_URL,INFO_URL,MAX_MESSAGE,language,localReply,fallback,sanitizeMenu,sanitizeInfo,dataNeeded,intentOf,tr,quickChoices,resolveFollowup,FEEDBACK_TOPICS,groundedRecommendation} from './core.mjs?v=4.2';
+import {identifyPattern,learnedMessage,canonicalRepair,signalFor,publicDictionary} from './learning.mjs?v=4.2';
 const ENDPOINT='https://london-bite-ai.iam-hammadaliarain.workers.dev/chat';
 const allowed=['londonbite.com','www.londonbite.com','app.londonbite.com'].includes(location.hostname);
 const path=location.pathname.replace(/\/$/,'')||'/';
@@ -7,6 +8,7 @@ const excluded=!(path==='/'||path==='/app'||path==='/about'||path==='/deals'||pa
 if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
  const el=document.createElement('lb-ai-chat');document.body.append(el);const shadow=el.attachShadow({mode:'open'});
  const mascot=SITE+'/lb-ai/mascot.webp';
+ const learningURL=ENDPOINT.replace('/chat','/learning/');
  shadow.innerHTML=`<style>
  :host{all:initial;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f8edda;--navy:#101b34;--royal:#263f87;--red:#ad2438;--cream:#f7f1e7;--ink:#1b253a;--edge:#dbd2c5}
  *,*:before,*:after{box-sizing:border-box} button,a,input{font:inherit}button,a{touch-action:manipulation;cursor:pointer}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #7e9fff;outline-offset:3px}
@@ -43,20 +45,41 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
  @media(max-width:600px){.launcher{bottom:calc(82px + env(safe-area-inset-bottom));right:12px}.launcher[aria-expanded=true]{visibility:hidden}.sheet{right:0;bottom:0;width:100%;height:min(92dvh,760px);border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}.home{padding:11px 13px}.bubble{font-size:15px}.actions a{font-size:12px}.welcome{min-height:107px}.welcome .avatar{width:78px;height:78px}}
  @media(max-width:375px){.top-nav .sub{display:none}.top-nav .new-chat{margin-left:auto}.actions a{font-size:11px}}
  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
- </style><button class="launcher" aria-expanded="false" aria-controls="lb-ai-drawer" aria-label="Bite AI"><span class="avatar" aria-hidden="true"></span><span>Bite AI<small>Ask me anything about food</small></span></button><button class="veil" hidden aria-hidden="true" tabindex="-1"></button>
- <section class="sheet" hidden id="lb-ai-drawer" role="dialog" aria-modal="true" aria-label="Bite AI"><header><span class="avatar" aria-hidden="true"></span><div class="header-copy"><strong>Bite AI</strong><small>Your friendly food companion</small></div><button class="close" aria-label="Close Bite AI">×</button></header>
+ /* V4.2 — British editorial, restrained, mobile-first. Self-hosted fonts only. */
+ @font-face{font-family:LB Outfit;src:url('${SITE}/fonts/outfit.woff2') format('woff2');font-display:swap;font-weight:100 900}
+ @font-face{font-family:LB Instrument;src:url('${SITE}/fonts/instrument-sans.woff2') format('woff2');font-display:swap;font-weight:400 700}
+ :host{font-family:LB Instrument,system-ui,sans-serif;--navy:#0c1730;--royal:#243d86;--red:#c6253d;--cream:#faf6ee;--ink:#151e34;--edge:#ded8cd}
+ .launcher{background:#101b34;border:1px solid #c9b38a80;box-shadow:0 8px 30px #0b173650;min-height:56px;padding:5px 15px 5px 6px;font-family:LB Outfit,system-ui,sans-serif;letter-spacing:0}
+ .launcher .avatar{width:44px;height:44px;background-size:160% auto;background-position:center 0%;border:1px solid #e7d9bd}.launcher small{color:#f3e8d6;font-size:11px}
+ .sheet{width:min(430px,calc(100vw - 36px));height:min(720px,calc(100dvh - 170px));border:1px solid #c5b28b;border-radius:25px;box-shadow:0 22px 80px #10182d4d;background:var(--cream)}
+ header{background:#101b34;color:#fff9ed;border-top:3px solid #d52e41;padding:15px 17px;gap:11px}header .avatar{width:48px;height:48px;background-size:160% auto;background-position:center 0%;border:1px solid #e1cfae}
+ .header-copy strong{font-family:LB Outfit,system-ui,sans-serif;font-size:25px;font-weight:650;letter-spacing:-.035em}.header-copy small{color:#d7deee;font-size:13px;margin-top:3px}.close{width:42px;height:42px;background:transparent;border:1px solid #f7f1e735;font-weight:300}
+ .home{padding:16px 16px 20px}.welcome{border-radius:18px;min-height:111px;padding:15px;background:#152645;color:#fff9ed;border:1px solid #1d3359;gap:13px;margin-bottom:15px}
+ .welcome .avatar{width:80px;height:80px;background-size:160% auto;background-position:center 0%;border:1px solid #dabe89;animation:none}
+ .welcome strong{font-family:LB Outfit,system-ui,sans-serif;font-size:23px;font-weight:600;line-height:1.13;letter-spacing:-.04em;color:#fff8e8}.welcome p{font-size:14px;color:#e0e4ec;line-height:1.42;margin:5px 0 0}
+ .quick{gap:9px}.tile{min-height:78px;padding:12px;border:1px solid #ddd5c9;background:#fffdfa;border-radius:13px;gap:3px;color:#152645;box-shadow:0 2px 5px #111f3810}
+ .tile .symbol{font-size:17px;line-height:1.25}.tile b{font-family:LB Outfit,system-ui,sans-serif;font-size:15px;font-weight:600;letter-spacing:-.015em}.tile small{font-size:12px;color:#606b7a}.tile:hover{border-color:#253b78}
+ .secondary{gap:7px;margin-top:14px}.chip{min-height:42px;padding:8px 12px;font-size:13px;font-weight:600;background:#fffdfa;border:1px solid #d8d0c4;color:#21355c}
+ .top-nav{padding:8px 16px;background:#fffdfa}.top-nav button{font-size:14px;min-height:36px}.bubble{font-size:15px;line-height:1.57;border-radius:16px;padding:12px 14px}.bubble.bot .label{font-size:12px}.history{padding:16px}
+ .actions{padding:10px 14px 4px;background:#fffdfa;border-top:1px solid #dbd3c6;gap:8px}.actions a{min-height:44px;border-radius:10px;font-family:LB Outfit,system-ui,sans-serif;background:#1c3773;font-size:14px;font-weight:600}.actions a+a{background:#fffdfa;color:#9f1f32;border:1px solid #cda2a9}
+ form{padding:8px 14px 6px}input{height:48px;border:1px solid #b9c1cd;background:#fffdfa;font-size:16px;border-radius:12px}.send{border-radius:12px;background:#1c3773}
+ footer{padding:4px 12px 10px;font-size:11px;color:#596476;line-height:1.45;letter-spacing:.005em}footer b{font-weight:650;color:#25354f}footer .privacy-note{display:block;font-size:10px;color:#69717c}
+ @media(max-width:600px){.sheet{right:0;bottom:0;width:100%;height:min(92dvh,760px);border-radius:23px 23px 0 0}.home{padding:12px 13px 16px}.welcome{min-height:96px;padding:12px}.welcome .avatar{width:69px;height:69px}.welcome strong{font-size:21px}.tile{min-height:73px}.tile b{font-size:14px}.actions a{font-size:13px}}
+ @media(max-width:375px){.home{padding:10px}.welcome{gap:9px}.welcome .avatar{width:60px;height:60px}.welcome strong{font-size:20px}.actions a{font-size:12px}.secondary{gap:6px}}
+ </style><button class="launcher"  aria-expanded="false" aria-controls="lb-ai-drawer" aria-label="Bite AI"><span class="avatar" aria-hidden="true"></span><span>Bite AI<small>Your London Bite companion</small></span></button><button class="veil" hidden aria-hidden="true" tabindex="-1"></button>
+ <section class="sheet" hidden id="lb-ai-drawer" role="dialog" aria-modal="true" aria-label="Bite AI"><header><span class="avatar" aria-hidden="true"></span><div class="header-copy"><strong>Bite AI</strong><small>Your London Bite companion</small></div><button class="close" aria-label="Close Bite AI">×</button></header>
  <div class="top-nav" hidden><button class="home-btn">⌂ Home</button><span class="sub">English · Urdu · Roman Urdu</span><button class="new-chat" aria-label="Start a new conversation">New chat</button></div>
- <div class="scroll"><div class="home"><div class="welcome"><span class="avatar" aria-hidden="true"></span><div><strong>Hello, I’m Bite AI!</strong><p>Tell me what you're craving, your budget, or how I can help.</p></div></div><div class="quick">
+ <div class="scroll"><div class="home"><div class="welcome"><span class="avatar" aria-hidden="true"></span><div><strong>Fancy a bite?</strong><p>I'm your London Bite assistant. Ask me about food, deals or our story.</p></div></div><div class="quick">
  <button class="tile" data-question="Help me choose"><span class="symbol" aria-hidden="true">🍔</span><b>Help me choose</b><small>Find your next favourite</small></button>
  <button class="tile" data-question="Today's deals"><span class="symbol" aria-hidden="true">🎁</span><b>Today's deals</b><small>Live menu offers</small></button>
  <button class="tile" data-question="Bite Club"><span class="symbol" aria-hidden="true">👑</span><b>Bite Club</b><small>Points &amp; rewards</small></button>
  <button class="tile" data-question="BiteLink"><span class="symbol" aria-hidden="true">📦</span><b>BiteLink</b><small>Order status &amp; bill</small></button>
- </div><div class="secondary"><button class="chip" data-question="Full menu">Menu</button><button class="chip" data-question="Delivery areas">Delivery</button><button class="chip" data-question="Latest announcements">Announcements</button><button class="chip" data-question="Timings & location">Timings &amp; location</button><button class="chip" data-question="Mild vs Spicy">Mild vs Spicy</button></div></div>
+ </div><div class="secondary"><button class="chip" data-question="Full menu">Menu</button><button class="chip" data-question="Delivery areas">Delivery</button><button class="chip" data-question="Latest announcements">Announcements</button><button class="chip" data-question="Timings & location">Timings &amp; location</button><button class="chip" data-question="Mild vs Spicy">Mild vs Spicy</button><button class="chip" data-question="Meet our team">Our team</button><button class="chip" data-question="Our story">Our story</button><button class="chip" data-question="New branches">Branches</button><button class="chip" data-question="Bite Reviews">Bite Reviews</button></div></div>
  <div class="history" role="log" aria-live="polite" hidden></div></div>
- <div class="actions"><a href="${SITE}/menu">🍽️ Order on website</a><a href="${WA}" target="_blank" rel="noopener noreferrer">🎧 Talk to our team</a></div>
- <form><input aria-label="Your message" placeholder="Ask me in English, Urdu or Roman Urdu…" maxlength="${MAX_MESSAGE}" autocomplete="off" required><button type="submit" class="send" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 9-18 9 4-9-4-9Zm4 9h14"/></svg></button></form><footer>Powered by Cloudflare AI · <a href="${WA}" target="_blank" rel="noopener noreferrer">WhatsApp 0326-4011501</a></footer></section>`;
+ <div class="actions"><a href="${SITE}/menu">Order on website</a><a href="${WA}" target="_blank" rel="noopener noreferrer">Talk to our team</a></div>
+ <form><input aria-label="Your message" placeholder="Ask me in English, Urdu or Roman Urdu…" maxlength="${MAX_MESSAGE}" autocomplete="off" required><button type="submit" class="send" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 9-18 9 4-9-4-9Zm4 9h14"/></svg></button></form><footer>Powered by Cloudflare AI · <b>Designed by LB Technologies</b><span class="privacy-note">Anonymous learning · No chat history stored</span></footer></section>`;
  const $=s=>shadow.querySelector(s),sheet=$('.sheet'),veil=$('.veil'),launcher=$('.launcher'),field=$('input'),history=$('.history'),scroll=$('.scroll'),home=$('.home'),nav=$('.top-nav');
- let busy=false,lastFood='',lastLanguage='en';
+ let busy=false,lastFood='',lastLanguage='en',dictionary=[],dictionaryLoaded=false,dictionaryPromise=null;const seenSignals=new Set();
  // iOS/Android keyboard: use visual viewport when supported, reset on close.
  const viewport=window.visualViewport;
  function fitKeyboard(){
@@ -67,7 +90,7 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
  viewport?.addEventListener('resize',fitKeyboard,{passive:true});viewport?.addEventListener('scroll',fitKeyboard,{passive:true});
  function toggle(open){
   sheet.hidden=!open;veil.hidden=!open;launcher.setAttribute('aria-expanded',String(open));
-  if(open){fitKeyboard();$('.close').focus();scroll.scrollTop=history.hidden?0:scroll.scrollHeight;}
+  if(open){void loadDictionary();fitKeyboard();$('.close').focus();scroll.scrollTop=history.hidden?0:scroll.scrollHeight;}
   else{fitKeyboard();launcher.focus();}
  }
  launcher.onclick=()=>toggle(sheet.hidden);$('.close').onclick=veil.onclick=()=>toggle(false);
@@ -94,7 +117,16 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
   const b=document.createElement('div');b.className='bubble '+kind;b.dir='auto';if(kind==='bot'){const lab=document.createElement('div');lab.className='label';const av=document.createElement('span');av.className='avatar';av.setAttribute('aria-hidden','true');lab.append(av,'Bite AI');b.append(lab);}
   const body=document.createElement('div');body.className='body';b.append(body);history.append(b);setMessage(b,text);return b;
  }
- function addFeedback(topic,lang){
+ async function loadDictionary(){
+  if(dictionaryLoaded)return dictionary;if(dictionaryPromise)return dictionaryPromise;
+  dictionaryPromise=(async()=>{try{const r=await timedFetch(learningURL+'dictionary',{credentials:'omit',cache:'no-store'},2500);if(r.ok){dictionary=publicDictionary((await r.json()).ids);dictionaryLoaded=true;}}catch{}finally{dictionaryPromise=null;}return dictionary;})();return dictionaryPromise;
+ }
+ function recordLearning(message,lang){
+  if(navigator.onLine===false||['privacy','confidential','allergen','payment'].includes(intentOf(message)))return;
+  const pattern=signalFor(message,lang);if(seenSignals.has(pattern)||seenSignals.size>=20)return;seenSignals.add(pattern);
+  void timedFetch(learningURL+'signal',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({pattern})},4000).catch(()=>{});
+ }
+ function addFeedback(topic,lang,message){
   if(!FEEDBACK_TOPICS.has(topic))return;
   const row=document.createElement('div');row.className='feedback';const label=document.createElement('span');label.textContent=tr(lang,'Was this helpful?','Kya jawab madadgar tha?','کیا جواب مددگار تھا؟');row.append(label);
   for(const [helpful,title] of [[true,tr(lang,'Yes','Haan','ہاں')],[false,tr(lang,'Not quite','Thora aur','مزید بتائیں')]]){
@@ -102,7 +134,7 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
     if(row.dataset.sent)return;row.dataset.sent='true';row.replaceChildren();row.textContent=tr(lang,'Thanks for the feedback.','Feedback ka shukriya.','آراء کا شکریہ۔');
     // Explicit, anonymous feedback only: topic and yes/no; no user text, no chat history or IP field.
     if(navigator.onLine!==false)void timedFetch(ENDPOINT.replace('/chat','/feedback'),{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({topic,helpful})},5000).catch(()=>{});
-    if(!helpful){bubble(tr(lang,'Let’s try again! Tell me a little more about what you want to know.','Chaliye dobara try karte hain! Thora aur bata dein aap kya janana chahte hain.','چلیے دوبارہ کوشش کرتے ہیں! بتائیں آپ مزید کیا جاننا چاہتے ہیں۔'),'bot');scroll.scrollTop=scroll.scrollHeight;}
+    if(!helpful){recordLearning(message,lang);bubble(tr(lang,'Let’s try again! Tell me a little more about what you want to know.','Chaliye dobara try karte hain! Thora aur bata dein aap kya janana chahte hain.','چلیے دوبارہ کوشش کرتے ہیں! بتائیں آپ مزید کیا جاننا چاہتے ہیں۔'),'bot');scroll.scrollTop=scroll.scrollHeight;}
    };row.append(b);
   }
   history.append(row);
@@ -134,8 +166,13 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
    bubble('Of course! 😊 Tell me your budget, who you are ordering for, or what you are craving. Here are a few ideas to get started.','bot').dataset.mode='local';suggestions();return;
   }
   busy=true;const pending=bubble('Thinking…','bot');pending.setAttribute('aria-busy','true');const dots=document.createElement('span');dots.className='dots';dots.innerHTML='<i></i><i></i><i></i>';pending.querySelector('.body').append(dots);$('.send').disabled=true;$('.new-chat').disabled=true;shadow.querySelectorAll('[data-question]').forEach(b=>b.disabled=true);
-  const effective=resolveFollowup(msg,lastFood),lang=effective!==msg?lastLanguage:language(msg);
-  const intent=intentOf(effective);if(intent==='privacy'){lastFood='';lastLanguage='en';}
+  const original=resolveFollowup(msg,lastFood),lang=original!==msg?lastLanguage:language(msg);let effective=original;
+  const pattern=identifyPattern(original);
+  if(pattern&&!['privacy','confidential','allergen'].includes(intentOf(original))){
+   if(dictionary.includes(pattern.id))effective=learnedMessage(original,dictionary);
+   else if(intentOf(original)==='scope'){effective=canonicalRepair(original);recordLearning(original,lang);} else if(pattern.canonical!==original.toLowerCase().trim()){recordLearning(original,lang);}
+  }
+  const intent=intentOf(effective);if(intent==='scope'||intent==='repair')recordLearning(original,lang);if(intent==='privacy'){lastFood='';lastLanguage='en';}
   else if(['product','product_detail','recommend','preferences','budget','flavour','economical','group','deals'].includes(intent)){lastFood=effective;lastLanguage=lang;}
   else if(!['acknowledge','thanks','smalltalk','closing','wellbeing','personal_chat','empathy','friendly_chat','ai_personal'].includes(intent)){lastFood='';lastLanguage=lang;}
   try{
@@ -149,10 +186,10 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
     }
    }
    if(!answer&&menu&&intent==='recommend'){answer=groundedRecommendation(menu,effective,lang);pending.dataset.mode='local'}
-   setMessage(pending,answer||fallback(lang));if(!answer){pending.dataset.mode='fallback';addFeedback(intent,lang);}
-   if(answer){const qs=choices.length?choices:quickChoices(effective,menu,answer,lang);appendChoices(qs);if(['recommend','flavour','budget','product_detail','scope','deals','repair'].includes(intent)||pending.dataset.mode==='fallback')addFeedback(intent,lang);}
+   setMessage(pending,answer||fallback(lang));if(!answer){pending.dataset.mode='fallback';recordLearning(original,lang);addFeedback(intent,lang,original);}
+   if(answer){const qs=choices.length?choices:quickChoices(effective,menu,answer,lang);appendChoices(qs);if(['recommend','flavour','budget','product_detail','scope','deals','repair'].includes(intent)||pending.dataset.mode==='fallback')addFeedback(intent,lang,original);}
 
-  }catch{setMessage(pending,fallback(lang));pending.dataset.mode='fallback';}finally{pending.removeAttribute('aria-busy');busy=false;$('.send').disabled=false;$('.new-chat').disabled=false;shadow.querySelectorAll('[data-question]').forEach(b=>b.disabled=false);scroll.scrollTop=scroll.scrollHeight;}
+  }catch{setMessage(pending,fallback(lang));pending.dataset.mode='fallback';recordLearning(original,lang);}finally{pending.removeAttribute('aria-busy');busy=false;$('.send').disabled=false;$('.new-chat').disabled=false;shadow.querySelectorAll('[data-question]').forEach(b=>b.disabled=false);scroll.scrollTop=scroll.scrollHeight;}
  }
  $('form').onsubmit=e=>{e.preventDefault();void submit(field.value);};
  shadow.querySelectorAll('[data-question]').forEach(b=>b.onclick=()=>void submit(b.dataset.question));
