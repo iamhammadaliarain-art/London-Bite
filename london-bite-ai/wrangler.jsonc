@@ -7,6 +7,6 @@
   "ai": {"binding": "AI"},
   "durable_objects": {"bindings": [{"name":"QUOTA","class_name":"QuotaLedger"}]},
   "migrations": [{"tag":"v1","new_sqlite_classes":["QuotaLedger"]}],
-  "vars": {"AI_ENABLED":"false"},
+  "keep_vars": true,
   "observability": {"enabled":false}
 }
