@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {sanitizeMenu,localReply,shortlist,recommendationReply,language,fallback} from '../src/core.mjs';
-import worker from '../src/worker.mjs';
+import worker,{selectedIds} from '../src/worker.mjs';
 const product=(id,name,subtitle,category,price,available=true)=>({id,name,subtitle,category,available,variants:[{label:'Regular',price,available}]});
 const menu=sanitizeMenu({availabilityLive:true,products:[product('zinger','Ilford Crunch','Zinger Burger','Burgers',399),product('wrap','Zingeratha','Wrapped with flavour','Wraps',399),product('deal','Zinger Deal','Burger and fries','Deals',649),product('bbq','BBQ Wrap','','Wraps',649),product('sold','Pizza','Classic pizza','Pizza',699,false)]});
 test('current availability required',()=>{assert.equal(sanitizeMenu({availabilityLive:false,products:[]}),null);assert.equal(menu.length,4)});
@@ -15,4 +15,13 @@ test('quota denial never invokes AI; model output only uses validated IDs',async
  let calls=0,permit=false;
  const env={SYSTEM_PROMPT:'restaurant rules',AI_ENABLED:'true',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>Response.json({allowed:permit})})},AI:{run:async(model,params)=>{calls++;assert.equal(params.max_tokens,160);return {response:'{"ids":["zinger"]}'}}}};
  try{let r=await worker.fetch(make(),env);assert.equal((await r.json()).mode,'fallback');assert.equal(calls,0);permit=true;r=await worker.fetch(make(),env);const v=await r.json();assert.equal(v.mode,'ai');assert.match(v.reply,/399/);assert.equal(calls,1);}finally{globalThis.fetch=saved;}
+});
+
+test('model output tolerates JSON fences or structured response; rejects unknown items',()=>{
+ const candidates=shortlist(menu,'recommend burger');
+ assert.deepEqual(selectedIds({response:{ids:['zinger']}},candidates),['zinger']);
+ assert.deepEqual(selectedIds({response:'here is the result: {"ids":["zinger"]}'},candidates),['zinger']);
+ assert.deepEqual(selectedIds({response:'Ilford Crunch'},candidates),['zinger']);
+ assert.deepEqual(selectedIds({response:'{"ids":["bogus"]}'},candidates),[]);
+ assert.deepEqual(selectedIds({response:'No food recommendations.'},candidates),[]);
 });

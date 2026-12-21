@@ -38,6 +38,27 @@ export class QuotaLedger {
  }
 }
 async function hashIp(ip){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lb-ai:'+ip));return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');}
+// Accept structured objects or harmless wrappers used by model runtimes.
+export function selectedIds(result,candidates){
+ const candidateIds=new Set(candidates.map(p=>p.id));
+ const accept=value=>{
+  const ids=Array.isArray(value)?value:value?.ids;
+  return Array.isArray(ids)&&ids.length<=3&&ids.every(id=>typeof id==='string'&&candidateIds.has(id))?[...new Set(ids)]:null;
+ };
+ let raw=result?.response??result?.result?.response??result?.result??result;
+ if(typeof raw==='object'&&raw!==null)return accept(raw)||[];
+ if(typeof raw!=='string')return [];
+ const text=raw.trim();
+ for(const fragment of [text,text.match(/\{[\s\S]*?\}/)?.[0],text.match(/\[[\s\S]*?\]/)?.[0]]){
+  if(!fragment)continue;
+  try{const ids=accept(JSON.parse(fragment));if(ids!==null)return ids;}catch{}
+ }
+ // Some instruction models return a short plain list instead of JSON. Only
+ // exact IDs or exact verified names may survive; never pass generated prose.
+ const cleaned=' '+text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
+ const selected=candidates.filter(p=>[p.id,p.name].some(label=>{const token=label.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();return token.length>=4&&cleaned.includes(' '+token+' ')}));
+ return selected.length<=3?selected.map(p=>p.id):[];
+}
 export default {async fetch(req,env){
  const url=new URL(req.url),origin=req.headers.get('Origin')||'';
  if(url.pathname==='/health'&&req.method==='GET')return reply({status:'ok',aiConfigured:!!(env.AI&&env.QUOTA&&env.SYSTEM_PROMPT),model:MODEL,cap:DAILY_BUDGET,output:MAX_OUTPUT});
@@ -73,8 +94,8 @@ export default {async fetch(req,env){
   stage='inference';
   const result=await env.AI.run(MODEL,{messages:[{role:'system',content:prompt},{role:'user',content:message}],max_tokens:MAX_OUTPUT,temperature:0.1},{});
   stage='validation';
-  const parsed=JSON.parse(String(result.response||'').trim());
-  const answer=recommendationReply(parsed.ids,candidates,lang);
+  const ids=selectedIds(result,candidates);
+  const answer=recommendationReply(ids,candidates,lang);
   return reply({reply:answer,mode:answer===fallback(lang)?'fallback':'ai',...(answer===fallback(lang)?{stage:'selection'}:{})},200,origin);
  }catch{return reply({reply:fallback(lang),mode:'fallback',stage},200,origin);}
 }};
