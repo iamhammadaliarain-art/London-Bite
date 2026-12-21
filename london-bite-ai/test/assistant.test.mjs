@@ -14,7 +14,7 @@ test('quota denial never invokes AI; model output only uses validated IDs',async
  const make=()=>new Request('https://worker.test/chat',{method:'POST',headers:{Origin:'https://londonbite.com','Content-Type':'application/json','CF-Connecting-IP':'198.51.100.1'},body:JSON.stringify({message:'Recommend a burger'})});
  let calls=0,permit=false;
  const env={SYSTEM_PROMPT:'restaurant rules',AI_ENABLED:'true',QUOTA:{idFromName:()=>1,get:()=>({fetch:async()=>Response.json({allowed:permit})})},AI:{run:async(model,params)=>{calls++;assert.equal(params.max_tokens,160);return {response:'{"ids":["zinger"]}'}}}};
- try{let r=await worker.fetch(make(),env);assert.equal((await r.json()).mode,'fallback');assert.equal(calls,0);permit=true;r=await worker.fetch(make(),env);const v=await r.json();assert.equal(v.mode,'ai');assert.match(v.reply,/399/);assert.equal(calls,1);}finally{globalThis.fetch=saved;}
+ try{let r=await worker.fetch(make(),env);const limited=await r.json();assert.equal(limited.mode,'local');assert.equal(limited.stage,'grounded_quota');assert.match(limited.reply,/399/);assert.equal(calls,0);permit=true;r=await worker.fetch(make(),env);const v=await r.json();assert.equal(v.mode,'ai');assert.match(v.reply,/399/);assert.equal(calls,1);}finally{globalThis.fetch=saved;}
 });
 
 test('model output tolerates JSON fences or structured response; rejects unknown items',()=>{
@@ -25,3 +25,4 @@ test('model output tolerates JSON fences or structured response; rejects unknown
  assert.deepEqual(selectedIds({response:'{"ids":["bogus"]}'},candidates),[]);
  assert.deepEqual(selectedIds({response:'No food recommendations.'},candidates),[]);
 });
+
