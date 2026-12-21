@@ -41,3 +41,8 @@ test('human handoff and data boundaries',()=>{
  assert.equal(intentOf('Notifications kaise enable karoon?'),'technical');
  assert.equal(intentOf('Kya do discounts ek saath use ho sakte hain?'),'club');
 });
+test('specific crispy chicken recommendations exclude beef and kebab',async()=>{
+ const {shortlist}=await import('../src/core.mjs');
+ const fixture=sanitizeMenu({availabilityLive:true,products:[product('zinger','Ilford Crunch','Burgers',399,true,'Zinger Burger'),product('kebab','Wembley Kebab','Burgers',399),product('beef','London Beef','Burgers',699),product('grill','Grilled Chicken','Burgers',699)]});
+ assert.deepEqual(shortlist(fixture,'Recommend a crispy chicken burger').map(p=>p.id),['zinger']);
+});

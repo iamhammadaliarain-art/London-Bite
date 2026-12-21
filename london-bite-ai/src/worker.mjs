@@ -64,7 +64,7 @@ export function selectedIds(result,candidates){
 }
 export default {async fetch(req,env){
  const url=new URL(req.url),origin=req.headers.get('Origin')||'';
- if(url.pathname==='/health'&&req.method==='GET')return reply({status:'ok',brand:'Bite AI',release:'v3',aiConfigured:!!(env.AI&&env.QUOTA&&env.SYSTEM_PROMPT),model:MODEL,cap:DAILY_BUDGET,output:MAX_OUTPUT});
+ if(url.pathname==='/health'&&req.method==='GET')return reply({status:'ok',brand:'Bite AI',release:'v3.1',aiConfigured:!!(env.AI&&env.QUOTA&&env.SYSTEM_PROMPT),model:MODEL,cap:DAILY_BUDGET,output:MAX_OUTPUT});
  if(url.pathname!=='/chat')return reply({error:'Not found'},404);
  if(!ORIGINS.has(origin))return reply({error:'Origin not allowed'},403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'}});

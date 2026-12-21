@@ -236,7 +236,15 @@ export function shortlist(menu,message){
  const q=queryText(message),terms=q.split(' ').filter(t=>t.length>2&&!['recommend','suggest','what','would','please','some','food','customer','mujhe','karo','batao','konsa','best','good','dinner','order'].includes(t));
  const budget=hasBudget(q),target=knownCategory(q);
  let source=menu.filter(eligible).filter(p=>!target||categoryMatch(p,q));
- if(!source.length)source=menu.filter(eligible);
+ if(!source.length&&target)return [];
+ const label=p=>p.name+' '+p.subtitle;
+ // Never pad a specific recommendation with unrelated menu items.
+ if(/\bcrispy\b/.test(q)&&/\b(?:chicken|burger|burgers|zinger)\b/.test(q))
+  source=source.filter(p=>/crispy|crunch|zinger|fried chicken|broast|tender/i.test(label(p))&&!/beef|kebab|grill/i.test(label(p)));
+ if(/\bchicken\b/.test(q)&&/\b(?:burger|burgers)\b/.test(q))
+  source=source.filter(p=>/chicken|zinger|crispy|crunch|fillet|peri|broast/i.test(label(p))&&!/beef|kebab/i.test(label(p)));
+ if(/\bbeef\b/.test(q)&&/\b(?:burger|burgers)\b/.test(q))
+  source=source.filter(p=>/beef/i.test(label(p)));
  return source.map(p=>({...p,variants:p.variants.filter(v=>v.available&&(budget===null||v.price<=budget))})).filter(eligible)
  .map(p=>({p,score:terms.reduce((sum,t)=>sum+(normalize(p.name+' '+p.subtitle+' '+p.category).includes(t)?3:0),0)+(/\bchicken\b/.test(q)&&/chicken|zinger|tender|nugget|wings|broast/i.test(p.name+' '+p.subtitle)?4:0)+(/\bbeef\b/.test(q)&&/beef/i.test(p.name+' '+p.subtitle)?5:0)+(/\bcrispy\b/.test(q)&&/crispy|crunch|zinger|tender/i.test(p.name+' '+p.subtitle)?4:0)-(/\b(chicken|beef|crispy)\b/.test(q)&&/drinks|sides|pasta sauces/i.test(p.category)?5:0)}))
  .sort((a,b)=>b.score-a.score||minPrice(a.p)-minPrice(b.p)).slice(0,16).map(x=>x.p);
