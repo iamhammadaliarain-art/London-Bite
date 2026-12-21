@@ -1,4 +1,4 @@
-import {SITE,WA,MENU_URL,INFO_URL,MAX_MESSAGE,language,localReply,fallback,sanitizeMenu,sanitizeInfo,dataNeeded,intentOf} from './core.mjs?v=3';
+import {SITE,WA,MENU_URL,INFO_URL,MAX_MESSAGE,language,localReply,fallback,sanitizeMenu,sanitizeInfo,dataNeeded,intentOf,tr,quickChoices,resolveFollowup,FEEDBACK_TOPICS} from './core.mjs?v=4';
 const ENDPOINT='https://london-bite-ai.iam-hammadaliarain.workers.dev/chat';
 const allowed=['londonbite.com','www.londonbite.com','app.londonbite.com'].includes(location.hostname);
 const path=location.pathname.replace(/\/$/,'')||'/';
@@ -20,7 +20,7 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
  header{background:linear-gradient(124deg,#17274f,#0f172d);color:#fff3db;display:flex;align-items:center;gap:10px;padding:13px 15px;border-top:4px solid var(--red);flex:none}
  header .avatar{width:47px;height:47px}.header-copy{flex:1;min-width:0}.header-copy strong{font-family:Georgia,serif;display:block;font-size:24px;line-height:1.05}.header-copy small{display:block;font-size:12px;color:#d6e0f4;margin-top:5px}.close{background:#ffffff0a;color:#fff3db;border:1px solid #ffffff42;border-radius:50%;width:42px;height:42px;font-size:26px;line-height:1}
  .top-nav{display:flex;align-items:center;gap:10px;padding:7px 14px;border-bottom:1px solid var(--edge);background:#fcf9f4;flex:none}
- .top-nav button{border:0;background:none;color:#294477;padding:7px 6px;font-weight:700;font-size:13px}.top-nav .sub{font-size:12px;color:#636c78;margin-left:auto}
+ .top-nav button{border:0;background:none;color:#294477;padding:7px 6px;font-weight:700;font-size:13px}.top-nav .sub{font-size:12px;color:#636c78;margin-left:auto}.top-nav .new-chat{margin-left:auto;white-space:nowrap}
  .scroll{overflow:auto;flex:1;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
  .home{padding:12px 14px 14px}
  .welcome{display:flex;min-height:124px;align-items:center;gap:10px;background:linear-gradient(135deg,#e6ebf9,#fffaf3);border:1px solid #cbd2df;border-radius:18px;padding:12px;margin-bottom:12px;overflow:hidden}
@@ -34,17 +34,18 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
  .bubble{max-width:96%;padding:12px 13px;font-size:14px;line-height:1.52;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #e1d7cb;border-radius:16px;background:#fffdfa;color:#202939;box-shadow:0 1px 2px #00000006}
  .bubble.user{align-self:flex-end;background:#243d81;color:#fff;border-color:#243d81;border-bottom-right-radius:5px}.bubble.bot{align-self:flex-start;border-bottom-left-radius:5px}.bubble.bot a{color:#203e82;font-weight:650;text-decoration:underline}.bubble.bot .label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#455470;margin-bottom:7px}.bubble.bot .label .avatar{width:22px;height:22px}
  .bubble .body{white-space:pre-wrap}.bubble[aria-busy=true] .body{display:flex;gap:5px;align-items:center;color:#5e6b80}.dots{display:inline-flex;gap:4px}.dots i{display:block;width:5px;height:5px;background:#365695;border-radius:50%;animation:blink .9s infinite alternate}.dots i:nth-child(2){animation-delay:.16s}.dots i:nth-child(3){animation-delay:.32s}@keyframes blink{to{opacity:.3;transform:translateY(-3px)}}
- .suggestions{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
+ .feedback{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:#5a6576;font-size:12px;margin-top:-5px;padding:2px 2px 5px}.feedback button{min-height:36px;padding:6px 10px;border:1px solid #d9d5cf;border-radius:20px;background:#fffdfa;color:#263d76;font-size:12px;font-weight:650}.suggestions{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start}
  .actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:8px 12px;background:#fffdfa;border-top:1px solid var(--edge);flex:none}.actions a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:43px;border-radius:11px;background:#203b77;color:#fff;text-decoration:none;font-size:12px;font-weight:750;text-align:center;padding:5px}.actions a+ a{background:#fff6ed;color:#8f2336;border:1px solid #d6a8a9}
  form{display:flex;gap:8px;padding:9px 12px 6px;background:#fffdfa;flex:none}input{flex:1;min-width:0;height:46px;border:1px solid #aab4c0;border-radius:13px;padding:9px 12px;background:#fcfbf8;color:#172032;font-size:16px}.send{min-width:49px;border:0;border-radius:13px;background:#182d59;color:white;padding:8px 11px;font-weight:750}.send svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;vertical-align:middle}
  button:disabled{opacity:.55;cursor:default}
- footer{font-size:11px;text-align:center;color:#657080;background:#fffdfa;padding:3px 10px 10px;flex:none;line-height:1.4}
+ footer a{color:inherit;text-decoration:underline}footer{font-size:11px;text-align:center;color:#657080;background:#fffdfa;padding:3px 10px 10px;flex:none;line-height:1.4}
  @media(min-width:601px) and (max-height:740px){.sheet{bottom:12px;height:calc(100dvh - 24px)}.launcher[aria-expanded=true]{visibility:hidden}}
  @media(max-width:600px){.launcher{bottom:calc(82px + env(safe-area-inset-bottom));right:12px}.launcher[aria-expanded=true]{visibility:hidden}.sheet{right:0;bottom:0;width:100%;height:min(92dvh,760px);border-radius:24px 24px 0 0;padding-bottom:env(safe-area-inset-bottom)}.home{padding:11px 13px}.bubble{font-size:15px}.actions a{font-size:12px}.welcome{min-height:107px}.welcome .avatar{width:78px;height:78px}}
+ @media(max-width:375px){.top-nav .sub{display:none}.top-nav .new-chat{margin-left:auto}.actions a{font-size:11px}}
  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
  </style><button class="launcher" aria-expanded="false" aria-controls="lb-ai-drawer" aria-label="Bite AI"><span class="avatar" aria-hidden="true"></span><span>Bite AI<small>Ask me anything about food</small></span></button><button class="veil" hidden aria-hidden="true" tabindex="-1"></button>
  <section class="sheet" hidden id="lb-ai-drawer" role="dialog" aria-modal="true" aria-label="Bite AI"><header><span class="avatar" aria-hidden="true"></span><div class="header-copy"><strong>Bite AI</strong><small>Your friendly food companion</small></div><button class="close" aria-label="Close Bite AI">×</button></header>
- <div class="top-nav" hidden><button class="home-btn">⌂ Home</button><span class="sub">English · Urdu · Roman Urdu</span></div>
+ <div class="top-nav" hidden><button class="home-btn">⌂ Home</button><span class="sub">English · Urdu · Roman Urdu</span><button class="new-chat" aria-label="Start a new conversation">New chat</button></div>
  <div class="scroll"><div class="home"><div class="welcome"><span class="avatar" aria-hidden="true"></span><div><strong>Hello, I’m Bite AI!</strong><p>Tell me what you're craving, your budget, or how I can help.</p></div></div><div class="quick">
  <button class="tile" data-question="Help me choose"><span class="symbol" aria-hidden="true">🍔</span><b>Help me choose</b><small>Find your next favourite</small></button>
  <button class="tile" data-question="Today's deals"><span class="symbol" aria-hidden="true">🎁</span><b>Today's deals</b><small>Live menu offers</small></button>
@@ -53,13 +54,21 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
  </div><div class="secondary"><button class="chip" data-question="Full menu">Menu</button><button class="chip" data-question="Delivery areas">Delivery</button><button class="chip" data-question="Latest announcements">Announcements</button><button class="chip" data-question="Timings & location">Timings &amp; location</button><button class="chip" data-question="Mild vs Spicy">Mild vs Spicy</button></div></div>
  <div class="history" role="log" aria-live="polite" hidden></div></div>
  <div class="actions"><a href="${SITE}/menu">🍽️ Order on website</a><a href="${WA}" target="_blank" rel="noopener noreferrer">🎧 Talk to our team</a></div>
- <form><input aria-label="Your message" placeholder="Ask me in Urdu or English…" maxlength="${MAX_MESSAGE}" autocomplete="off" required><button type="submit" class="send" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 9-18 9 4-9-4-9Zm4 9h14"/></svg></button></form><footer>Powered by Cloudflare AI · WhatsApp 0326-4011501</footer></section>`;
+ <form><input aria-label="Your message" placeholder="Ask me in English, Urdu or Roman Urdu…" maxlength="${MAX_MESSAGE}" autocomplete="off" required><button type="submit" class="send" aria-label="Send message"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 9-18 9 4-9-4-9Zm4 9h14"/></svg></button></form><footer>Powered by Cloudflare AI · <a href="${WA}" target="_blank" rel="noopener noreferrer">WhatsApp 0326-4011501</a></footer></section>`;
  const $=s=>shadow.querySelector(s),sheet=$('.sheet'),veil=$('.veil'),launcher=$('.launcher'),field=$('input'),history=$('.history'),scroll=$('.scroll'),home=$('.home'),nav=$('.top-nav');
- let busy=false,previousFocus=null,lastFood='';
+ let busy=false,lastFood='',lastLanguage='en';
+ // iOS/Android keyboard: use visual viewport when supported, reset on close.
+ const viewport=window.visualViewport;
+ function fitKeyboard(){
+  if(!viewport||sheet.hidden||!matchMedia('(max-width:600px)').matches){sheet.style.removeProperty('bottom');sheet.style.removeProperty('height');return;}
+  const inset=Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop);
+  sheet.style.bottom=inset+'px';sheet.style.height=Math.min(viewport.height*.94,760)+'px';
+ }
+ viewport?.addEventListener('resize',fitKeyboard,{passive:true});viewport?.addEventListener('scroll',fitKeyboard,{passive:true});
  function toggle(open){
   sheet.hidden=!open;veil.hidden=!open;launcher.setAttribute('aria-expanded',String(open));
-  if(open){previousFocus=document.activeElement;$('.close').focus();scroll.scrollTop=history.hidden?0:scroll.scrollHeight;}
-  else{launcher.focus();previousFocus=null;}
+  if(open){fitKeyboard();$('.close').focus();scroll.scrollTop=history.hidden?0:scroll.scrollHeight;}
+  else{fitKeyboard();launcher.focus();}
  }
  launcher.onclick=()=>toggle(sheet.hidden);$('.close').onclick=veil.onclick=()=>toggle(false);
  shadow.addEventListener('keydown',e=>{
@@ -70,46 +79,79 @@ if(allowed&&!excluded&&!document.querySelector('lb-ai-chat')){
   }
  });
  function showChat(){home.hidden=true;history.hidden=false;nav.hidden=false;}
- $('.home-btn').onclick=()=>{home.hidden=false;nav.hidden=true;history.hidden=true;scroll.scrollTop=0;};
- const trustedURL=/https:\/\/(?:www\.)?londonbite\.com(?:\/[\w#?&=./%-]*)?|https:\/\/maps\.google\.com\/maps\?cid=\d+|https:\/\/wa\.me\/923264011501|(?<![\w@])londonbite\.com(?:\/[\w#?&=./%-]*)?/g;
+ function goHome(){home.hidden=false;nav.hidden=true;history.hidden=true;scroll.scrollTop=0;}
+ $('.home-btn').onclick=goHome;
+ $('.new-chat').onclick=()=>{if(busy)return;history.replaceChildren();field.value='';lastFood='';lastLanguage='en';goHome();$('.tile').focus();};
+ const trustedURL=/https:\/\/(?:www\.)?londonbite\.com(?:\/[\w#?&=./%-]*)?|https:\/\/maps\.google\.com\/maps\?cid=\d+|https:\/\/maps\.app\.goo\.gl\/[A-Za-z0-9]+|https:\/\/wa\.me\/923264011501|0326-4011501|(?<![\w@])londonbite\.com(?:\/[\w#?&=./%-]*)?/g;
  function setMessage(b,text){
   const target=b.querySelector('.body');target.replaceChildren();
   if(b.classList.contains('user')){target.textContent=text;return;}
   let pos=0;for(const m of text.matchAll(trustedURL)){
-   target.append(document.createTextNode(text.slice(pos,m.index)));let literal=m[0].replace(/[.,;]$/,'');const a=document.createElement('a');a.href=literal.startsWith('https:')?literal:'https://'+literal;a.textContent=literal;a.target='_blank';a.rel='noopener noreferrer';target.append(a);if(literal.length!==m[0].length)target.append(m[0].slice(literal.length));pos=m.index+m[0].length;
+   target.append(document.createTextNode(text.slice(pos,m.index)));let literal=m[0].replace(/[.,;]$/,'');const a=document.createElement('a');a.href=literal==='0326-4011501'?WA:literal.startsWith('https:')?literal:'https://'+literal;a.textContent=literal;a.target='_blank';a.rel='noopener noreferrer';target.append(a);if(literal.length!==m[0].length)target.append(m[0].slice(literal.length));pos=m.index+m[0].length;
   }target.append(document.createTextNode(text.slice(pos)));scroll.scrollTop=scroll.scrollHeight;
  }
  function bubble(text,kind){
   const b=document.createElement('div');b.className='bubble '+kind;b.dir='auto';if(kind==='bot'){const lab=document.createElement('div');lab.className='label';const av=document.createElement('span');av.className='avatar';av.setAttribute('aria-hidden','true');lab.append(av,'Bite AI');b.append(lab);}
   const body=document.createElement('div');body.className='body';b.append(body);history.append(b);setMessage(b,text);return b;
  }
+ function addFeedback(topic,lang){
+  if(!FEEDBACK_TOPICS.has(topic))return;
+  const row=document.createElement('div');row.className='feedback';const label=document.createElement('span');label.textContent=tr(lang,'Was this helpful?','Kya jawab madadgar tha?','کیا جواب مددگار تھا؟');row.append(label);
+  for(const [helpful,title] of [[true,tr(lang,'Yes','Haan','ہاں')],[false,tr(lang,'Not quite','Thora aur','مزید بتائیں')]]){
+   const b=document.createElement('button');b.type='button';b.textContent=title;b.onclick=()=>{
+    if(row.dataset.sent)return;row.dataset.sent='true';row.replaceChildren();row.textContent=tr(lang,'Thanks for the feedback.','Feedback ka shukriya.','آراء کا شکریہ۔');
+    // Explicit, anonymous feedback only: topic and yes/no; no user text, no chat history or IP field.
+    if(navigator.onLine!==false)void timedFetch(ENDPOINT.replace('/chat','/feedback'),{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({topic,helpful})},5000).catch(()=>{});
+    if(!helpful){bubble(tr(lang,'Let’s try again! Tell me a little more about what you want to know.','Chaliye dobara try karte hain! Thora aur bata dein aap kya janana chahte hain.','چلیے دوبارہ کوشش کرتے ہیں! بتائیں آپ مزید کیا جاننا چاہتے ہیں۔'),'bot');scroll.scrollTop=scroll.scrollHeight;}
+   };row.append(b);
+  }
+  history.append(row);
+ }
+ function appendChoices(choices){
+  if(!Array.isArray(choices)||!choices.length)return;
+  const row=document.createElement('div');row.className='suggestions';
+  choices.slice(0,7).forEach(c=>{if(typeof c?.label!=='string'||typeof c?.question!=='string'||c.question.length>MAX_MESSAGE)return;const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=c.label;b.onclick=()=>void submit(c.question);row.append(b);});
+  if(row.childElementCount)history.append(row);
+ }
  function suggestions(){
   const row=document.createElement('div');row.className='suggestions';for(const [t,q] of [['For children','Which pizza is good for children?'],['Under Rs 500','Recommend a meal under Rs 500'],['Crispy chicken','Recommend crispy chicken'],['Family deals','Recommend a family meal']]){const button=document.createElement('button');button.className='chip';button.type='button';button.textContent=t;button.onclick=()=>void submit(q);row.append(button)}history.append(row);scroll.scrollTop=scroll.scrollHeight;
  }
+ async function timedFetch(url,options={},ms=6500){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
+  try{return await fetch(url,{...options,signal:controller.signal});}finally{clearTimeout(timer);}
+ }
  async function fetchPublic(url,parse){
-  try{const r=await fetch(url,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(6500)});return r.ok?parse(await r.json()):null;}catch{return null;}
+  try{const r=await timedFetch(url,{credentials:'omit',cache:'no-store'});return r.ok?parse(await r.json()):null;}catch{return null;}
+ }
+ async function askWorker(message){
+  const r=await timedFetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({message})},20000);
+  return r.ok?await r.json():null;
  }
  async function submit(value){
   const msg=value.trim();if(!msg||msg.length>MAX_MESSAGE||busy)return;
-  showChat();field.value='';bubble(msg,'user');
+  showChat();field.value='';const initialIntent=intentOf(msg);bubble(initialIntent==='privacy'?tr(language(msg),'Private information omitted','Private maloomat hide kar di gayi','نجی معلومات چھپا دی گئی ہیں'):msg,'user');
   if(msg.toLowerCase()==='help me choose'){
    bubble('Of course! 😊 Tell me your budget, who you are ordering for, or what you are craving. Here are a few ideas to get started.','bot').dataset.mode='local';suggestions();return;
   }
-  busy=true;const pending=bubble('Thinking…','bot');pending.setAttribute('aria-busy','true');const dots=document.createElement('span');dots.className='dots';dots.innerHTML='<i></i><i></i><i></i>';pending.querySelector('.body').append(dots);$('.send').disabled=true;shadow.querySelectorAll('[data-question]').forEach(b=>b.disabled=true);
-  let effective=msg;const lang=language(msg);
-  if(lastFood&&/^(?:price\??|kitne ka\??|kitna\??|size\??|which size\??|is it available\??|mild\??|spicy\??)$/i.test(msg))effective=(lastFood+' '+msg).slice(0,MAX_MESSAGE);
-  const intent=intentOf(effective);if(['product','recommend','preferences','budget'].includes(intent)&&msg.length>6)lastFood=msg;
+  busy=true;const pending=bubble('Thinking…','bot');pending.setAttribute('aria-busy','true');const dots=document.createElement('span');dots.className='dots';dots.innerHTML='<i></i><i></i><i></i>';pending.querySelector('.body').append(dots);$('.send').disabled=true;$('.new-chat').disabled=true;shadow.querySelectorAll('[data-question]').forEach(b=>b.disabled=true);
+  const effective=resolveFollowup(msg,lastFood),lang=effective!==msg?lastLanguage:language(msg);
+  const intent=intentOf(effective);if(intent==='privacy'){lastFood='';lastLanguage='en';}
+  else if(['product','product_detail','recommend','preferences','budget','flavour','economical','group'].includes(intent)){lastFood=effective;lastLanguage=lang;}
+  else if(!['acknowledge','thanks','smalltalk','closing'].includes(intent)){lastFood='';lastLanguage=lang;}
   try{
-   let answer=localReply(effective,null,lang);if(answer)pending.dataset.mode='local';
+   let answer=localReply(effective,null,lang),menu=null,choices=[];if(answer)pending.dataset.mode='local';
    if(!answer){
     const need=dataNeeded(effective);
     if(need==='info'){const info=await fetchPublic(INFO_URL,sanitizeInfo);answer=localReply(effective,null,lang,info);if(answer)pending.dataset.mode='local';}
-    else if(need==='menu'){const menu=await fetchPublic(MENU_URL,sanitizeMenu);answer=localReply(effective,menu,lang);if(answer)pending.dataset.mode='local';
-     if(!answer&&menu){const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',body:JSON.stringify({message:effective}),signal:AbortSignal.timeout(16000)});if(r.ok){const x=await r.json();if(typeof x.reply==='string'){answer=x.reply;pending.dataset.mode=String(x.mode||'unknown');if(typeof x.stage==='string')pending.dataset.stage=x.stage;}}}
+    else if(need==='menu'){menu=await fetchPublic(MENU_URL,sanitizeMenu);answer=localReply(effective,menu,lang);if(answer)pending.dataset.mode='local';}
+    if(!answer&&need!=='none'&&navigator.onLine!==false){
+     const x=await askWorker(effective);if(typeof x?.reply==='string'){answer=x.reply;pending.dataset.mode=String(x.mode||'unknown');if(typeof x.stage==='string')pending.dataset.stage=x.stage;if(Array.isArray(x.choices))choices=x.choices;}
     }
    }
-   setMessage(pending,answer||fallback(lang));if(!answer)pending.dataset.mode='fallback';
-  }catch{setMessage(pending,fallback(lang));pending.dataset.mode='fallback';}finally{pending.removeAttribute('aria-busy');busy=false;$('.send').disabled=false;shadow.querySelectorAll('[data-question]').forEach(b=>b.disabled=false);scroll.scrollTop=scroll.scrollHeight;}
+   setMessage(pending,answer||fallback(lang));if(!answer){pending.dataset.mode='fallback';addFeedback(intent,lang);}
+   if(answer){const qs=choices.length?choices:quickChoices(effective,menu,answer,lang);appendChoices(qs);if(['recommend','flavour','budget','product_detail','scope'].includes(intent)||pending.dataset.mode==='fallback')addFeedback(intent,lang);}
+
+  }catch{setMessage(pending,fallback(lang));pending.dataset.mode='fallback';}finally{pending.removeAttribute('aria-busy');busy=false;$('.send').disabled=false;$('.new-chat').disabled=false;shadow.querySelectorAll('[data-question]').forEach(b=>b.disabled=false);scroll.scrollTop=scroll.scrollHeight;}
  }
  $('form').onsubmit=e=>{e.preventDefault();void submit(field.value);};
  shadow.querySelectorAll('[data-question]').forEach(b=>b.onclick=()=>void submit(b.dataset.question));

@@ -1,4 +1,4 @@
-import {MENU_URL,INFO_URL,MAX_MESSAGE,language,localReply,fallback,sanitizeMenu,sanitizeInfo,dataNeeded,shortlist,recommendationReply} from './core.mjs';
+import {MENU_URL,INFO_URL,MAX_MESSAGE,language,localReply,fallback,sanitizeMenu,sanitizeInfo,dataNeeded,shortlist,recommendationReply,quickChoices,FEEDBACK_TOPICS} from './core.mjs';
 const MODEL='@cf/meta/llama-3.1-8b-instruct-fp8-fast';
 const ORIGINS=new Set(['https://londonbite.com','https://www.londonbite.com','https://app.londonbite.com']);
 const DAILY_BUDGET=8000, MAX_OUTPUT=160, HOURLY=15;
@@ -25,9 +25,20 @@ const getInfo=()=>getPublic([INFO_URL,HOSTED_INFO],sanitizeInfo);
 // Reserve a conservative upper bound before inference; never refund failures. Global,
  // atomic daily budget and rolling IP window stored in one SQLite Durable Object.
 export class QuotaLedger {
- constructor(state){this.storage=state.storage;this.sql=state.storage.sql;this.sql.exec('CREATE TABLE IF NOT EXISTS calls (ip TEXT NOT NULL, ts INTEGER NOT NULL, day TEXT NOT NULL, reserve INTEGER NOT NULL)');this.sql.exec('CREATE INDEX IF NOT EXISTS by_ip ON calls(ip,ts)');this.sql.exec('CREATE INDEX IF NOT EXISTS by_day ON calls(day)');}
+ constructor(state){this.storage=state.storage;this.sql=state.storage.sql;this.sql.exec('CREATE TABLE IF NOT EXISTS calls (ip TEXT NOT NULL, ts INTEGER NOT NULL, day TEXT NOT NULL, reserve INTEGER NOT NULL)');this.sql.exec('CREATE INDEX IF NOT EXISTS by_ip ON calls(ip,ts)');this.sql.exec('CREATE INDEX IF NOT EXISTS by_day ON calls(day)');this.sql.exec('CREATE TABLE IF NOT EXISTS feedback (day TEXT NOT NULL, topic TEXT NOT NULL, helpful INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(day,topic,helpful))');}
  async fetch(req){
-  const {ip,reserve}=await req.json();
+  const data=await req.json();
+  if(new URL(req.url).pathname==='/feedback'){
+   const {topic,helpful}=data;if(!FEEDBACK_TOPICS.has(topic)||typeof helpful!=='boolean')return new Response('bad',{status:400});
+   const now=Date.now(),day=new Date(now).toISOString().slice(0,10),cutoff=new Date(now-30*86400000).toISOString().slice(0,10);
+   const recorded=this.storage.transactionSync(()=>{
+    this.sql.exec('DELETE FROM feedback WHERE day < ?',cutoff);
+    const count=this.sql.exec('SELECT COALESCE(SUM(n),0) AS n FROM feedback WHERE day = ?',day).one().n;
+    if(count>=200)return false;
+    this.sql.exec('INSERT INTO feedback(day,topic,helpful,n) VALUES (?,?,?,1) ON CONFLICT(day,topic,helpful) DO UPDATE SET n=n+1',day,topic,helpful?1:0);return true;
+   });return Response.json({recorded});
+  }
+  const {ip,reserve}=data;
   if(typeof ip!=='string'||!Number.isInteger(reserve)||reserve<1||reserve>DAILY_BUDGET)return new Response('bad',{status:400});
   const now=Date.now(),day=new Date(now).toISOString().slice(0,10);
   const allowed=this.storage.transactionSync(()=>{
@@ -64,20 +75,24 @@ export function selectedIds(result,candidates){
 }
 export default {async fetch(req,env){
  const url=new URL(req.url),origin=req.headers.get('Origin')||'';
- if(url.pathname==='/health'&&req.method==='GET')return reply({status:'ok',brand:'Bite AI',release:'v3.1',aiConfigured:!!(env.AI&&env.QUOTA&&env.SYSTEM_PROMPT),model:MODEL,cap:DAILY_BUDGET,output:MAX_OUTPUT});
- if(url.pathname!=='/chat')return reply({error:'Not found'},404);
+ if(url.pathname==='/health'&&req.method==='GET')return reply({status:'ok',brand:'Bite AI',release:'v4.0',aiConfigured:!!(env.AI&&env.QUOTA&&env.SYSTEM_PROMPT),model:MODEL,cap:DAILY_BUDGET,output:MAX_OUTPUT});
+ if(url.pathname!=='/chat'&&url.pathname!=='/feedback')return reply({error:'Not found'},404);
  if(!ORIGINS.has(origin))return reply({error:'Origin not allowed'},403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin'}});
  if(req.method!=='POST'||!req.headers.get('Content-Type')?.startsWith('application/json'))return reply({error:'Invalid request'},400,origin);
- let message;try{const reader=req.body.getReader();let bytes=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>4096){await reader.cancel();return reply({error:'Request too large'},413,origin);}chunks.push(value);}const raw=new Uint8Array(bytes);let offset=0;for(const c of chunks){raw.set(c,offset);offset+=c.length;}message=JSON.parse(new TextDecoder().decode(raw)).message;}catch{return reply({error:'Invalid request'},400,origin);}
+ let message,data;try{const reader=req.body.getReader();let bytes=0,chunks=[];while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>4096){await reader.cancel();return reply({error:'Request too large'},413,origin);}chunks.push(value);}const raw=new Uint8Array(bytes);let offset=0;for(const c of chunks){raw.set(c,offset);offset+=c.length;}data=JSON.parse(new TextDecoder().decode(raw));message=data.message;}catch{return reply({error:'Invalid request'},400,origin);}
+ if(url.pathname==='/feedback'){
+  if(!FEEDBACK_TOPICS.has(data?.topic)||typeof data?.helpful!=='boolean'||!env.QUOTA)return reply({recorded:false},400,origin);
+  try{const result=await env.QUOTA.get(env.QUOTA.idFromName('global')).fetch('https://quota.internal/feedback',{method:'POST',body:JSON.stringify({topic:data.topic,helpful:data.helpful})});return reply({recorded:result.ok&&(await result.json()).recorded===true},200,origin);}catch{return reply({recorded:false},200,origin);}
+ }
  if(typeof message!=='string'||!(message=message.trim())||message.length>MAX_MESSAGE)return reply({error:'Message must be 1–400 characters'},400,origin);
  const lang=language(message),quick=localReply(message,null,lang);
- if(quick)return reply({reply:quick,mode:'local'},200,origin);
+ if(quick)return reply({reply:quick,mode:'local',choices:quickChoices(message,null,quick,lang)},200,origin);
  if(dataNeeded(message)==='info'){const info=await getInfo();return reply({reply:localReply(message,null,lang,info)||fallback(lang),mode:info?'local':'fallback'},200,origin);}
  const menu=await getMenu();
  if(!menu)return reply({reply:fallback(lang),mode:'fallback',stage:'menu_unavailable'},200,origin);
  const match=localReply(message,menu,lang);
- if(match)return reply({reply:match,mode:'local'},200,origin);
+ if(match)return reply({reply:match,mode:'local',choices:quickChoices(message,menu,match,lang)},200,origin);
  const candidates=shortlist(menu,message);
  if(!candidates.length||!env.AI||!env.QUOTA||!env.SYSTEM_PROMPT||env.AI_ENABLED!=='true')return reply({reply:fallback(lang),mode:'fallback',stage:'not_ready'},200,origin);
  // Limit input size, and compute a conservative reservation based on UTF-8 bytes.
