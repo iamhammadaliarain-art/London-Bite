@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {sanitizeMenu,localReply,shortlist,recommendationReply,language,fallback} from '../src/core.mjs';
+import worker from '../src/worker.mjs';
+const product=(id,name,subtitle,category,price,available=true)=>({id,name,subtitle,category,available,variants:[{label:'Regular',price,available}]});
+const menu=sanitizeMenu({availabilityLive:true,products:[product('zinger','Ilford Crunch','Zinger Burger','Burgers',399),product('wrap','Zingeratha','Wrapped with flavour','Wraps',399),product('deal','Zinger Deal','Burger and fries','Deals',649),product('bbq','BBQ Wrap','','Wraps',649),product('sold','Pizza','Classic pizza','Pizza',699,false)]});
+test('current availability required',()=>{assert.equal(sanitizeMenu({availabilityLive:false,products:[]}),null);assert.equal(menu.length,4)});
+test('price and size lookup uses verified data',()=>{assert.match(localReply('Zinger Burger price',menu),/399/);assert.match(localReply('Pizza price',menu),/sold out/);assert.match(localReply('unknown item price',menu),/can.t confirm/)});
+test('no tokens for quick tasks',()=>{assert.match(localReply('Timings & Location'),/3:30 AM/);assert.match(localReply('Mild vs Spicy'),/Mild/);assert.match(localReply('BiteLink'),/GPS/);assert.match(localReply("Today's Deals",menu),/649/)});
+test('language, topic and safety',()=>{assert.equal(language('Zinger kitne ka hai'),'roman');assert.equal(language('قیمت کیا ہے'),'ur');assert.match(localReply('BBQ wrap price',menu),/do not serve/);assert.match(localReply('write python coding'),/only/)});
+test('recommendation cannot invent ID or recommend sold-out items',()=>{const items=shortlist(menu,'recommend burger');assert.ok(!items.some(p=>p.id==='sold'||p.id==='bbq'));assert.equal(recommendationReply(['bogus'],items,'en'),fallback('en'));assert.match(recommendationReply(['zinger'],items,'en'),/399/)});
+test('worker fast path and origin blocking',async()=>{const make=(origin,message)=>new Request('https://worker.test/chat',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({message})});const r=await worker.fetch(make('https://londonbite.com','Timings'),{});assert.equal((await r.json()).mode,'local');assert.equal((await worker.fetch(make('https://evil.test','Timings'),{})).status,403)});

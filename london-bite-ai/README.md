@@ -1,0 +1,14 @@
+# London Bite AI
+
+Dependency-free Worker + storefront widget. Only the live public menu is trusted for item prices and availability. No OpenAI API, paid AI Gateway, or customer account data.
+
+## Deployment
+1. Keep Cloudflare Workers Free. Do not upgrade or enable prepaid or paid AI Gateway.
+2. Create a separate `london-bite-ai` Worker from this GitHub directory; deploy with `npx wrangler deploy`. Existing root app stays unchanged.
+3. Set encrypted Worker secret `SYSTEM_PROMPT` to the owner's complete Section 1 instructions. Enable `AI_ENABLED=true` only after checking the Free plan, secret, AI and quota bindings. The source defaults to disabled (fail closed). Never expose the prompt to the browser or public Git.
+4. Check GET /health and POST /chat with allowed London Bite Origin header. Verify result, model, and fallback.
+5. Copy public/core.mjs and public/widget.js to existing storefront /lb-ai/ folder and include a module script tag for /lb-ai/widget.js in the customer website and /app HTML shell. The widget endpoint is the account's workers.dev hostname, which must be verified first.
+6. Run node --test test/*.test.mjs, then real inference and mobile website/app smoke checks before public launch. Roll back by removing the widget script, or disable AI to retain zero-token matching.
+
+## Safety
+The native model is @cf/meta/llama-3.1-8b-instruct-fp8-fast. The model only selects IDs from available menu items; the Worker renders validated names/variants/prices. 160 output tokens; 400-character input; no chat history forwarded. SQLite Durable Object reserves a conservative estimate of neurons before each call, max 8,000 estimated neurons/day UTC and 15 attempts/IP/rolling hour. Cloudflare Free's account-wide 10,000-neuron limit is decisive; excess requests fail rather than bill. Do not switch to Paid. Cloudflare model/plan availability and real inference require deployment testing. Language detection is heuristic and mixed-language inputs may need explicit wording.
