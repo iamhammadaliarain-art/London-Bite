@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 from urllib.error import HTTPError
-from urllib.parse import urldefrag, urljoin, urlsplit
+from urllib.parse import urldefrag, urljoin, urlsplit, parse_qs
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree import ElementTree
 
@@ -65,6 +65,19 @@ def audit(args):
     site_hosts = {host, "www." + host}
     errors = []
     legacy = json.loads((Path(__file__).resolve().parent.parent / "lib/legacy-page-redirects.json").read_text())
+    # Production Sites Worker v124 consolidates these overlapping public landing pages.
+    # This is a live-check expectation, not a change to the separate Next/OpenNext app router.
+    legacy.update({
+        "/fast-food-kala-shah-kaku": "/sa-gardens-kala-shah-kaku",
+        "/late-night-food-sa-gardens": "/late-night-food-kala-shah-kaku",
+        "/food-delivery-muridke": "/muridke-pizza-burger-delivery",
+        "/food-delivery-uet-ksk-universities": "/uet-gcu-kala-shah-kaku-deals",
+        "/food-delivery-muridke:1j1eue1": "/muridke-pizza-burger-delivery",
+    })
+    required_local_pages = {
+        "/sa-gardens-kala-shah-kaku", "/late-night-food-kala-shah-kaku",
+        "/muridke-pizza-burger-delivery", "/uet-gcu-kala-shah-kaku-deals",
+    }
     noindex_paths = {"/track", "/verify", "/management"}
     status, _, sitemap = fetch(origin + "/sitemap.xml")
     if status != 200:
@@ -112,6 +125,8 @@ def audit(args):
         ) or parts.path in noindex_paths:
             errors.append(f"Sitemap contains a noncanonical URL: {url}")
         paths.add(parts.path)
+    for required in sorted(required_local_pages - paths):
+        errors.append(f"Public local landing page absent from sitemap: {required}")
     if "/bite-club/rewards" not in paths:
         errors.append("Public Bite Club rewards page is absent from sitemap")
 
@@ -140,7 +155,7 @@ def audit(args):
             link_path = urlsplit(link).path
             if link in pages:
                 return
-            private = link_path in noindex_paths
+            private = link_path in noindex_paths or bool(set(parse_qs(urlsplit(link).query, keep_blank_values=True)) & {"order", "portal", "management"})
             page = page_check(link, origin + link_path if link_path in paths else None, private)
             if page and link_path not in paths and not private:
                 errors.append(f"Indexable internal HTML link absent from sitemap: {link}")
